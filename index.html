@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estudio Brote · Diseño y desarrollo de productos digitales · Tandil</title>
+<meta name="description" content="Estudio de producto digital en Tandil. Diseño y construyo sitios, paneles y apps a medida para pymes, emprendedores y organizaciones.">
+<meta name="theme-color" content="#EDEFE7">
+
+<!-- OpenGraph -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Estudio Brote">
+<meta property="og:title" content="Estudio Brote · Producto digital, de la raíz a la rama">
+<meta property="og:description" content="Diseño y construyo productos digitales que crecen: sitios, paneles y apps a medida. Desde Tandil.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    /* Paleta — papel de herbario + un único acento brote */
+    --paper:#EDEFE7;      /* fondo, papel verde-grisáceo */
+    --paper-2:#E4E7DC;    /* cartulina de los especímenes */
+    --paper-3:#DADECF;    /* hover / fondos profundos */
+    --ink:#1A1F17;        /* tinta casi negra, fondo verde */
+    --ink-soft:#525A4C;   /* texto secundario */
+    --line:#C7CCBB;       /* filetes finos */
+    --brote:#2E7D3A;      /* el único acento: verde brote */
+    --brote-deep:#1F5A29; /* verde profundo para hover */
+
+    --serif:"Fraunces", Georgia, serif;
+    --sans:"Inter", system-ui, -apple-system, sans-serif;
+    --mono:"Space Mono", ui-monospace, monospace;
+
+    --maxw:1140px;
+    --gut:clamp(1.25rem, 5vw, 3rem);
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} }
+
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:clamp(1rem,0.96rem + 0.2vw,1.0625rem);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+
+  a{color:inherit;}
+  img{max-width:100%;display:block;}
+
+  .wrap{max-width:var(--maxw);margin-inline:auto;padding-inline:var(--gut);}
+
+  /* ---------- Etiquetas de catálogo (la voz monoespaciada) ---------- */
+  .tag{
+    font-family:var(--mono);
+    font-size:0.72rem;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:0.72rem;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--brote);
+    display:inline-flex;
+    align-items:center;
+    gap:0.6em;
+    margin:0 0 1.2rem;
+  }
+  .eyebrow::before{
+    content:"";
+    width:1.6rem;height:1px;
+    background:var(--brote);
+    display:inline-block;
+  }
+
+  /* ---------- Tipografía display ---------- */
+  h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.04;margin:0;letter-spacing:-0.01em;}
+  h1 em,h2 em,h3 em{font-style:italic;color:var(--brote);font-weight:500;}
+  p{margin:0 0 1rem;}
+  .lede{font-size:clamp(1.1rem,1rem + 0.6vw,1.35rem);color:var(--ink-soft);line-height:1.5;max-width:42ch;}
+
+  /* ---------- Botones ---------- */
+  .btn{
+    font-family:var(--mono);
+    font-size:0.8rem;
+    letter-spacing:0.04em;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:0.5em;
+    padding:0.85em 1.4em;
+    border-radius:999px;
+    border:1px solid var(--ink);
+    transition:transform .25s ease, background .25s ease, color .25s ease, border-color .25s ease;
+  }
+  .btn-primary{background:var(--ink);color:var(--paper);}
+  .btn-primary:hover{background:var(--brote);border-color:var(--brote);transform:translateY(-2px);}
+  .btn-ghost{background:transparent;color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--brote);color:var(--brote);transform:translateY(-2px);}
+  @media (prefers-reduced-motion:reduce){ .btn:hover{transform:none;} }
+
+  /* ---------- Header ---------- */
+  header.site{
+    position:sticky;top:0;z-index:50;
+    background:color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid transparent;
+    transition:border-color .3s ease;
+  }
+  header.site.scrolled{border-bottom-color:var(--line);}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding-block:1.1rem;}
+  .brand{display:flex;align-items:center;gap:0.55rem;text-decoration:none;font-family:var(--serif);font-size:1.4rem;font-weight:600;letter-spacing:-0.02em;}
+  .brand .sprout{width:1.5rem;height:1.5rem;flex:none;}
+  .nav-links{display:flex;gap:1.6rem;align-items:center;}
+  .nav-links a{font-family:var(--mono);font-size:0.78rem;letter-spacing:0.06em;text-decoration:none;color:var(--ink-soft);transition:color .2s;}
+  .nav-links a:hover{color:var(--brote);}
+  .nav-links .nav-cta{display:none;}
+  @media (max-width:620px){ .nav-links a:not(.nav-cta){display:none;} }
+
+  /* ---------- Hero ---------- */
+  .hero{padding-block:clamp(4rem,12vh,8rem) clamp(3rem,8vh,5rem);position:relative;}
+  .hero h1{font-size:clamp(2.7rem,6.5vw,5.4rem);max-width:14ch;}
+  .hero .lede{margin-top:1.75rem;}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:0.9rem;margin-top:2.4rem;}
+  .hero-mark{position:absolute;right:var(--gut);top:clamp(4rem,12vh,8rem);width:clamp(70px,12vw,150px);opacity:.9;pointer-events:none;}
+  @media (max-width:760px){ .hero-mark{display:none;} }
+
+  /* ---------- Secciones ---------- */
+  section{padding-block:clamp(3.5rem,9vh,6.5rem);}
+  .section-head{max-width:56ch;margin-bottom:clamp(2.5rem,5vh,3.5rem);}
+  .section-head h2{font-size:clamp(2rem,4.2vw,3.3rem);}
+  .section-head p{margin-top:1.1rem;color:var(--ink-soft);}
+
+  .rule{height:1px;background:var(--line);border:0;margin:0;}
+
+  /* ---------- Qué hago (servicios) ---------- */
+  .services{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;}
+  .service{background:var(--paper);padding:clamp(1.6rem,3vw,2.4rem);}
+  .service .tag{color:var(--brote);}
+  .service h3{font-size:1.55rem;margin:0.7rem 0 0.6rem;}
+  .service p{color:var(--ink-soft);margin:0;}
+  @media (min-width:760px){ .services{grid-template-columns:repeat(3,1fr);} }
+
+  /* ---------- Cómo trabajo (la única secuencia numerada) ---------- */
+  .steps{display:grid;gap:2rem;}
+  .step{display:flex;gap:1.2rem;align-items:baseline;}
+  .step .num{font-family:var(--mono);font-size:0.95rem;color:var(--brote);font-weight:700;flex:none;width:2.4rem;}
+  .step h3{font-size:1.3rem;}
+  .step p{color:var(--ink-soft);margin:0.3rem 0 0;max-width:48ch;}
+  @media (min-width:760px){ .steps{grid-template-columns:repeat(2,1fr);gap:2.6rem 3rem;} }
+
+  /* ---------- Portfolio (especímenes) ---------- */
+  .specimens{display:grid;gap:1.6rem;}
+  @media (min-width:860px){ .specimens{grid-template-columns:repeat(2,1fr);} .specimen.feature{grid-column:1 / -1;} }
+
+  .specimen{
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:clamp(1.6rem,3vw,2.4rem);
+    display:flex;flex-direction:column;
+    position:relative;
+    transition:transform .35s ease, box-shadow .35s ease;
+  }
+  .specimen:hover{transform:translateY(-4px);box-shadow:0 18px 40px -28px rgba(26,31,23,.55);}
+  @media (prefers-reduced-motion:reduce){ .specimen:hover{transform:none;} }
+
+  .specimen-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1.1rem;}
+  .specimen h3{font-size:clamp(1.7rem,3vw,2.3rem);}
+  .specimen .desc{color:var(--ink-soft);margin:0 0 1.4rem;}
+  .specimen .meta{font-family:var(--mono);font-size:0.72rem;letter-spacing:0.08em;color:var(--ink-soft);margin-bottom:1.4rem;}
+  .specimen .meta b{color:var(--ink);font-weight:700;}
+
+  /* etiqueta de estado */
+  .status{font-family:var(--mono);font-size:0.66rem;letter-spacing:0.1em;text-transform:uppercase;white-space:nowrap;padding:0.4em 0.8em;border-radius:999px;border:1px solid var(--line);flex:none;}
+  .status.live{color:var(--brote);border-color:var(--brote);}
+  .status.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brote);margin-right:0.55em;vertical-align:middle;}
+  .status.wip{color:var(--ink-soft);}
+
+  .specimen .links{margin-top:auto;display:flex;flex-wrap:wrap;gap:0.5rem 1.4rem;padding-top:0.3rem;}
+  .specimen .links a{font-family:var(--mono);font-size:0.78rem;letter-spacing:0.03em;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--brote);padding-bottom:2px;transition:color .2s;}
+  .specimen .links a:hover{color:var(--brote);}
+  .specimen .links span.soon{font-family:var(--mono);font-size:0.78rem;color:var(--ink-soft);letter-spacing:0.03em;}
+
+  /* ---------- Quién soy ---------- */
+  .about{display:grid;gap:2rem;align-items:start;}
+  @media (min-width:860px){ .about{grid-template-columns:1.1fr 1fr;gap:4rem;} }
+  .about h2{font-size:clamp(2rem,4vw,3rem);}
+  .about p{color:var(--ink-soft);}
+  .about .quote{font-family:var(--serif);font-size:clamp(1.4rem,2.6vw,2rem);line-height:1.25;color:var(--ink);font-style:italic;border-left:2px solid var(--brote);padding-left:1.2rem;}
+
+  /* ---------- Contacto ---------- */
+  .contact{text-align:center;}
+  .contact .wrap{max-width:760px;}
+  .contact h2{font-size:clamp(2.2rem,5vw,3.8rem);}
+  .contact p{color:var(--ink-soft);margin:1.2rem auto 2rem;max-width:44ch;}
+  .contact .mailto{font-family:var(--serif);font-size:clamp(1.5rem,4vw,2.6rem);text-decoration:none;border-bottom:2px solid var(--brote);transition:color .25s;display:inline-block;}
+  .contact .mailto:hover{color:var(--brote);}
+
+  /* ---------- Footer ---------- */
+  footer.site{border-top:1px solid var(--line);padding-block:2.5rem;}
+  .foot{display:flex;flex-wrap:wrap;gap:0.6rem 1.5rem;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:0.72rem;letter-spacing:0.06em;color:var(--ink-soft);}
+  .foot .brand-mini{display:flex;align-items:center;gap:0.5rem;color:var(--ink);}
+  .foot .brand-mini .sprout{width:1.1rem;height:1.1rem;}
+
+  /* ---------- Reveal al scrollear ---------- */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1;transform:none;}
+  @media (prefers-reduced-motion:reduce){ .reveal{opacity:1;transform:none;transition:none;} }
+
+  /* foco accesible */
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--brote);outline-offset:3px;border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header class="site" id="top">
+  <div class="wrap nav">
+    <a href="#top" class="brand" aria-label="Estudio Brote — inicio">
+      <svg class="sprout" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 22V11" stroke="var(--brote)" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M12 13C12 9 9 7 4.5 7C4.5 11 7.5 13 12 13Z" stroke="var(--brote)" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M12 11C12 6.5 14.6 4 19 4C19 8.5 16.4 11 12 11Z" stroke="var(--brote)" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      Brote
+    </a>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="#hago">Qué hago</a>
+      <a href="#portfolio">Portfolio</a>
+      <a href="#quien">Quién soy</a>
+      <a href="#contacto" class="btn btn-ghost nav-cta" style="display:inline-flex;">Escribime</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <svg class="hero-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 22V10" stroke="var(--brote)" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M12 12C12 8 9 6 4.5 6C4.5 10 7.5 12 12 12Z" stroke="var(--brote)" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M12 10C12 5.5 14.6 3 19 3C19 7.5 16.4 10 12 10Z" stroke="var(--brote)" stroke-width="1.2" stroke-linejoin="round"/>
+    </svg>
+    <div class="wrap">
+      <span class="eyebrow reveal">estudio de producto digital — tandil, ar</span>
+      <h1 class="reveal">Diseño y construyo productos digitales que <em>crecen</em>.</h1>
+      <p class="lede reveal">Sitios, paneles y apps a medida para pymes, emprendedores y organizaciones. Desde Tandil, para donde haga falta.</p>
+      <div class="hero-cta reveal">
+        <a href="#portfolio" class="btn btn-primary">Ver portfolio →</a>
+        <a href="#contacto" class="btn btn-ghost">Escribime</a>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ QUÉ HAGO ============ -->
+  <section id="hago">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">lo que hago</span>
+        <h2>Productos a medida, de la <em>raíz</em> a la rama.</h2>
+        <p>No agarro plantillas. Pienso el producto con vos, lo diseño y lo construyo. Vos lo usás; yo me ocupo de que funcione.</p>
+      </div>
+      <div class="services reveal">
+        <div class="service">
+          <span class="tag">Sitios</span>
+          <h3>Sitios y landings</h3>
+          <p>Páginas que cuentan lo que hacés y se ven como tu marca — no como las demás.</p>
+        </div>
+        <div class="service">
+          <span class="tag">Paneles</span>
+          <h3>Paneles web</h3>
+          <p>Tableros donde tu equipo o tus clientes ven lo que importa, claro y al día.</p>
+        </div>
+        <div class="service">
+          <span class="tag">Apps</span>
+          <h3>Aplicaciones</h3>
+          <p>Apps para web y celular, pensadas para usarse todos los días sin manual.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CÓMO TRABAJO ============ -->
+  <section id="como">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">cómo trabajo</span>
+        <h2>Cuatro pasos, sin <em>vueltas</em>.</h2>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><span class="num">01</span><div><h3>Entender</h3><p>Charlamos el problema real antes de tocar una sola pantalla.</p></div></div>
+        <div class="step reveal"><span class="num">02</span><div><h3>Diseñar</h3><p>Bocetos y prototipo. Lo vemos funcionar antes de construirlo.</p></div></div>
+        <div class="step reveal"><span class="num">03</span><div><h3>Construir</h3><p>Código propio y prolijo. Lo que se necesita y nada que sobre.</p></div></div>
+        <div class="step reveal"><span class="num">04</span><div><h3>Crecer</h3><p>Lo medimos, lo ajustamos y lo hacemos mejor mes a mes.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ PORTFOLIO ============ -->
+  <section id="portfolio">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">portfolio</span>
+        <h2>Lo que ya está <em>creciendo</em>.</h2>
+        <p>Productos propios, reales — en producción o en camino.</p>
+      </div>
+
+      <div class="specimens">
+        <!-- CoMakers -->
+        <article class="specimen feature reveal">
+          <div class="specimen-top">
+            <h3>CoMakers</h3>
+            <span class="status live">En producción</span>
+          </div>
+          <p class="desc">Panel web donde los clientes de una agencia ven su performance del mes — alcance, campañas y plan del mes que viene — en lugar de un PDF que nadie abre.</p>
+          <p class="meta"><b>Rubro</b> Marketing &nbsp;·&nbsp; <b>Cliente piloto</b> EKHOS &nbsp;·&nbsp; <b>Año</b> 2026</p>
+          <div class="links">
+            <a href="https://comakers.com.ar/" target="_blank" rel="noopener">Ver landing →</a>
+            <a href="https://comakers.com.ar/panel-comakers.html" target="_blank" rel="noopener">Ver panel →</a>
+          </div>
+        </article>
+
+        <!-- Hilo -->
+        <article class="specimen reveal">
+          <div class="specimen-top">
+            <h3>Hilo</h3>
+            <span class="status wip">En desarrollo</span>
+          </div>
+          <p class="desc">App para organizar tu vida en un solo lugar: alimentación, diario, finanzas, hábitos, notas y tareas. Activás los módulos que usás y nada más.</p>
+          <p class="meta"><b>Rubro</b> Productividad personal &nbsp;·&nbsp; <b>Plataforma</b> Web &amp; móvil</p>
+          <div class="links">
+            <span class="soon">Próximamente</span>
+          </div>
+        </article>
+
+        <!-- TandilStay -->
+        <article class="specimen reveal">
+          <div class="specimen-top">
+            <h3>TandilStay</h3>
+            <span class="status wip">En desarrollo</span>
+          </div>
+          <p class="desc">Descubrir Tandil en un solo lugar: dónde dormir, dónde comer y qué hacer entre las sierras.</p>
+          <p class="meta"><b>Rubro</b> Turismo · Tandil &nbsp;·&nbsp; <b>Estado</b> Demo en línea</p>
+          <div class="links">
+            <a href="https://delfinafelice0-pixel.github.io/tandilstay/" target="_blank" rel="noopener">Ver demo →</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ QUIÉN SOY ============ -->
+  <section id="quien">
+    <div class="wrap about">
+      <div class="reveal">
+        <span class="eyebrow">quién soy</span>
+        <h2>Detrás de Brote <em>estoy yo</em>.</h2>
+        <p>Soy Delfi, de Tandil. Diseño y desarrollo cada producto de punta a punta: la idea, las pantallas y el código. Me gusta laburar cerca, entender el problema de verdad y entregar algo que se use — no que solo quede bien en una captura.</p>
+        <p>Brote es mi estudio: el lugar desde donde germinan los productos. Hoy somos tres, y vienen más.</p>
+      </div>
+      <div class="reveal">
+        <p class="quote">Un producto digital no se grita: se hace crecer, mes a mes, con la cabeza puesta en quien lo usa.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ CONTACTO ============ -->
+  <section id="contacto" class="contact">
+    <div class="wrap">
+      <span class="eyebrow reveal" style="justify-content:center;">trabajemos</span>
+      <h2 class="reveal">¿Tenés algo para <em>hacer crecer</em>?</h2>
+      <p class="reveal">Contame qué necesitás y te respondo con una idea concreta. Sin vueltas.</p>
+      <a class="mailto reveal" href="mailto:hola@estudiobrote.com">hola@estudiobrote.com →</a>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site">
+  <div class="wrap foot">
+    <span class="brand-mini">
+      <svg class="sprout" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 22V11" stroke="var(--brote)" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M12 13C12 9 9 7 4.5 7C4.5 11 7.5 13 12 13Z" stroke="var(--brote)" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M12 11C12 6.5 14.6 4 19 4C19 8.5 16.4 11 12 11Z" stroke="var(--brote)" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+      Estudio Brote
+    </span>
+    <span>Producto digital — Tandil, Buenos Aires, AR</span>
+    <span>© 2026 · Hecho en Tandil</span>
+  </div>
+</footer>
+
+<script>
+  // Borde del header al scrollear
+  const header = document.querySelector('header.site');
+  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+  onScroll();
+  window.addEventListener('scroll', onScroll, {passive:true});
+
+  // Reveal progresivo (respeta reduce-motion)
+  const reduce = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const reveals = document.querySelectorAll('.reveal');
+  if (reduce || !('IntersectionObserver' in window)) {
+    reveals.forEach(el => el.classList.add('in'));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, {threshold:0.12, rootMargin:'0px 0px -8% 0px'});
+    reveals.forEach(el => io.observe(el));
+  }
+</script>
+</body>
+</html>
