@@ -153,7 +153,7 @@ function onSession(ev,s){authReady=true;session=s||null;
    if(pend.u!==u.id){toast('Elegiste otra cuenta de Google. Entrá de nuevo con la tuya.');sb.auth.signOut();return}
    if(s.provider_token){uid=u.id;calTokSet(s.provider_token);calResume=pend.ev||'';if(!calResume)toast('Listo, Google Calendar conectado.')}}
   if(mode!=='db'){uid=u.id;email=(u.email||'').toLowerCase();const md=u.user_metadata||{};meName=(md.full_name||md.name||'').split(' ')[0];
-   mode='db';db=AgendaStore(sb,uid,storeErr);base=db.collection('usuarios').doc(uid);subscribe();
+   mode='db';db=AgendaStore(sb,uid,storeErr);base=db.collection('usuarios').doc(uid);subscribe();vapidLoad();pushCheck(true);
    if(pend&&ev==='SIGNED_IN')open('db')}
   if(calResume){const id=calResume;let n=0;const tryIt=()=>{if(S.eventos.some(x=>x.id===id)){calResume='';calSend(id)}else if(++n<20)setTimeout(tryIt,500);else calResume=''};setTimeout(tryIt,300)}}
  else if(mode==='db'){location.reload();return}
@@ -174,6 +174,81 @@ $('#mailF').addEventListener('submit',e=>{e.preventDefault();if(sb)sendCode(e.ta
 $('#codeF').addEventListener('submit',e=>{e.preventDefault();if(sb)checkCode(e.target.elements.code.value)});
 $('#otroMail').addEventListener('click',()=>{codeMail='';loginUI()});
 $('#demo').addEventListener('click',()=>open('local'));
+
+/* ---------- avisos (notificaciones push) ---------- */
+// La app guarda en cada tarea o evento el momento del aviso (aviso: milisegundos).
+// Una función de Supabase (agenda-avisos) revisa cada minuto qué avisos tocan y los manda a los dispositivos activados.
+// La misma función da la clave pública para activar los avisos: si todavía no existe, la app no muestra los campos de aviso.
+const VKEY='agenda-vapid';let vapidKey='';try{vapidKey=localStorage.getItem(VKEY)||''}catch(e){}
+let vapidChecked=false;
+const avisosOk=()=>!!vapidKey&&mode==='db';
+async function vapidLoad(){if(!CFG.supabaseUrl)return;
+ try{const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/functions/v1/agenda-avisos',{cache:'no-store'});
+  if(r.ok){const j=await r.json();if(j&&typeof j.publica==='string'&&/^[A-Za-z0-9_-]{80,100}$/.test(j.publica)){vapidKey=j.publica;try{localStorage.setItem(VKEY,vapidKey)}catch(e){}}}
+  else if(r.status===404){vapidKey='';try{localStorage.removeItem(VKEY)}catch(e){}}}catch(e){}
+ vapidChecked=true;renderAll()}
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const pushApi=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let pushSub=null,pushChecked=false,pushBusy=false;
+const hhmm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function avisoTag(x){if(!x.aviso||x.hecha||!(+x.aviso>Date.now()))return'';const d=new Date(+x.aviso);
+ const dia=ymd(d)===todayS()?'':d.getDate()+'/'+(d.getMonth()+1)+' ';return `<span class="tag av" title="Te aviso ${esc(dia)}a las ${hhmm(+x.aviso)}">aviso ${esc(dia)}${hhmm(+x.aviso)}</span>`}
+// Tarea: la hora elegida el día de la tarea. Sin día: la próxima vez que llegue esa hora (hoy o mañana).
+function avisoTarea(fecha,hora){if(!hora)return null;const [h,m]=hora.split(':').map(Number);
+ if(fecha){const d=parse(fecha);d.setHours(h,m,0,0);return d.getTime()}
+ const d=new Date();d.setHours(h,m,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
+// Evento: minutos antes de la hora de inicio. Sin hora de inicio, se toma las 9.
+function avisoEvento(fecha,desde,antes){if(antes===''||antes==null)return null;const [h,m]=(desde||'09:00').split(':').map(Number);
+ const d=parse(fecha);d.setHours(h,m,0,0);return d.getTime()-(+antes)*60000}
+function avisoGuardado(){if(!pushSub)toast(isIOS&&!standalone()?'Anotado. El aviso te llega en el celular si activás los avisos desde la app instalada.':'Anotado. Para que te llegue el aviso, activalo en Ajustes.');else toast('Anotado. Te aviso a esa hora.')}
+function b64u(s){const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+function dispNombre(){const u=navigator.userAgent;return /iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Otro'}
+async function pushGuardar(s){const j=s.toJSON();let zona='';try{zona=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+ const {error}=await sb.from('agenda_push').upsert({endpoint:j.endpoint,user_id:uid,p256dh:j.keys.p256dh,auth:j.keys.auth,dispositivo:dispNombre(),zona},{onConflict:'endpoint'});
+ if(error)throw error}
+async function pushCheck(guardar){if(!pushApi()){pushChecked=true;renderAvisos();return}
+ try{const r=await navigator.serviceWorker.getRegistration();pushSub=r?await r.pushManager.getSubscription():null}catch(e){pushSub=null}
+ pushChecked=true;renderAvisos();
+ if(guardar&&pushSub&&mode==='db'&&Notification.permission==='granted'){try{await pushGuardar(pushSub)}catch(e){}}}
+async function avOn(){if(pushBusy)return;pushBusy=true;renderAvisos();
+ try{const p=await Notification.requestPermission();
+  if(p!=='granted'){toast(p==='denied'?'Bloqueaste los avisos. Se activan desde la configuración del dispositivo.':'Sin permiso no puedo mandarte avisos.');return}
+  const r=await navigator.serviceWorker.ready;const key=b64u(vapidKey);let s=await r.pushManager.getSubscription();
+  try{if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
+  catch(e){if(s)await s.unsubscribe();s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
+  try{await pushGuardar(s)}catch(e){toast(/agenda_push|relation|schema cache|404/i.test((e&&e.message)||'')?'Falta preparar los avisos en Supabase (mirá la guía).':'No pude guardar este dispositivo. Probá de nuevo.');return}
+  pushSub=s;toast('Listo: los avisos llegan a este dispositivo.')}
+ catch(e){toast('No pude activar los avisos en este dispositivo.')}
+ finally{pushBusy=false;renderAvisos()}}
+async function avOff(quiet){const s=pushSub;if(!s)return;
+ try{if(sb&&uid)await sb.from('agenda_push').delete().eq('endpoint',s.endpoint)}catch(e){}
+ try{await s.unsubscribe()}catch(e){}
+ pushSub=null;renderAvisos();if(!quiet)toast('Avisos desactivados en este dispositivo.')}
+async function avTest(){if(!pushSub)return;await add('avisoPrueba',{id:'prueba',texto:'Aviso de prueba',aviso:Date.now()+60000});
+ toast('En uno o dos minutos te llega un aviso de prueba. Podés cerrar la app.')}
+function renderAvisos(){const box=$('#avBox');if(!box)return;
+ document.documentElement.classList.toggle('avisos',avisosOk());
+ box.hidden=mode!=='db';if(box.hidden)return;
+ let txt='',on=false,test=false,off=false;
+ if(!vapidKey)txt=vapidChecked?'Los avisos todavía no están conectados: falta preparar la parte de Supabase (está en la guía).':'Revisando…';
+ else if(!pushApi())txt=isIOS&&!standalone()?'En el iPhone y el iPad los avisos funcionan cuando abrís la agenda desde su ícono en la pantalla de inicio. Abrila desde ahí y activalos.':'Este navegador no puede recibir avisos.';
+ else if(!pushChecked)txt='Revisando…';
+ else if(pushSub&&Notification.permission==='granted'){txt='Los avisos están activos en este dispositivo. Te llegan aunque la app esté cerrada.';test=true;off=true}
+ else if(Notification.permission==='denied')txt='Los avisos están bloqueados para esta app. Se activan desde la configuración del dispositivo, en Notificaciones.';
+ else{txt='Cuando le ponés un aviso a una tarea o un evento, te llega una notificación a la hora, aunque la app esté cerrada.'+(isIOS&&!standalone()?' En el iPhone y el iPad, activalos desde la app instalada en la pantalla de inicio.':'');on=!(isIOS&&!standalone())}
+ $('#avTxt').textContent=txt;$('#avOn').hidden=!on;$('#avOn').disabled=pushBusy;$('#avOn').textContent=pushBusy?'Activando…':'Activar avisos';$('#avTest').hidden=!test;$('#avOff').hidden=!off}
+
+/* ---------- carga rápida ---------- */
+let qD='hoy';
+const qDlg=$('#qDlg');
+function qOpen(){if(!qDlg)return;const f=qDlg.querySelector('form');f.reset();qD='hoy';qSeg();
+ if(!qDlg.open){try{qDlg.showModal()}catch(e){qDlg.setAttribute('open','')}}
+ $('#qTexto').focus()}
+function qSeg(){$$('#qDia button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===qD))}
+$('#qDia').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){qD=b.dataset.d;qSeg()}});
+function qClose(){if(typeof qDlg.close==='function')qDlg.close();else qDlg.removeAttribute('open')}
+qDlg.addEventListener('click',ev=>{if(ev.target===qDlg)qClose()});
 
 /* ---------- navegación ---------- */
 const VIEWS=['hoy','agenda','comida','plata','meses','ajustes'];
@@ -237,8 +312,8 @@ function calBtn(e,cls,txtNo,txtSiLink){
   return `<button type="button" class="gcal ${cls}" data-act="calSend" data-id="${esc(e.id)}" ${calBusy[e.id]?'disabled':''}>${calBusy[e.id]?'Agendando…':txtNo}</button>`}
  return `<a class="gcal ${cls} ${e.enviado?'sent':''}" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener" data-act="gcal" data-id="${esc(e.id)}">${e.enviado?txtSiLink:txtNo}</a>`}
 function fechaCorta(s){if(!s)return'';const d=parse(s);return DIAS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MESES[d.getMonth()].slice(0,3)}
-function tareaLi(t){return `<li class="${t.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(t.id)}" ${t.hecha?'checked':''} aria-label="Marcar hecha"><span class="grow">${esc(t.texto)}</span>${t.fecha?`<span class="tag">${esc(fechaCorta(t.fecha))}</span>`:''}<button class="x" data-act="del" data-c="tareas" data-id="${esc(t.id)}" aria-label="Borrar">✕</button></li>`}
-function eventoLi(e){const sent=e.enviado;return `<li><span class="grow"><strong>${esc(e.titulo)}</strong><br><span class="muted">${esc(fechaCorta(e.fecha))}${e.desde?' · '+esc(e.desde)+(e.hasta?'–'+esc(e.hasta):''):''}${e.lugar?' · '+esc(e.lugar):''}${e.invitados&&e.invitados.length?' · '+e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''}</span></span>${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar">✕</button></li>`}
+function tareaLi(t){return `<li class="${t.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(t.id)}" ${t.hecha?'checked':''} aria-label="Marcar hecha"><span class="grow">${esc(t.texto)}</span>${t.fecha?`<span class="tag">${esc(fechaCorta(t.fecha))}</span>`:''}${avisoTag(t)}<button class="x" data-act="del" data-c="tareas" data-id="${esc(t.id)}" aria-label="Borrar">✕</button></li>`}
+function eventoLi(e){const sent=e.enviado;return `<li><span class="grow"><strong>${esc(e.titulo)}</strong><br><span class="muted">${esc(fechaCorta(e.fecha))}${e.desde?' · '+esc(e.desde)+(e.hasta?'–'+esc(e.hasta):''):''}${e.lugar?' · '+esc(e.lugar):''}${e.invitados&&e.invitados.length?' · '+e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''}</span></span>${avisoTag(e)}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar">✕</button></li>`}
 function sumMes(list,y,m){let i=0,g=0;list.forEach(x=>{const d=parse(x.fecha||todayS());if(d.getFullYear()===y&&d.getMonth()===m){x.tipo==='ingreso'?i+=+x.monto:g+=+x.monto}});return{i,g}}
 
 function renderHoy(){const d=new Date();
@@ -254,8 +329,8 @@ function renderHoy(){const d=new Date();
 function dayHTML(d){const sd=ymd(d),t=todayS();
  const ev=S.eventos.filter(e=>e.fecha===sd).sort((a,b)=>(a.desde||'').localeCompare(b.desde||''));
  const ta=S.tareas.filter(x=>x.fecha===sd).sort((a,b)=>(a.hecha-b.hecha));
- const evL=ev.map(e=>`<li><span class="hr">${e.desde?esc(e.desde):'todo el día'}</span><span class="grow"><strong>${esc(e.titulo)}</strong>${e.lugar?`<br><span class="muted">${esc(e.lugar)}</span>`:''}${e.invitados&&e.invitados.length?`<br><span class="muted">${e.invitados.length} invitad${e.invitados.length>1?'os':'o'}</span>`:''}</span>${calBtn(e,'mini','Pasar a Calendar','En Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar evento">✕</button></li>`).join('');
- const taL=ta.map(x=>`<li class="${x.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(x.id)}" ${x.hecha?'checked':''} aria-label="Marcar hecha"><span class="grow">${esc(x.texto)}</span><button class="x" data-act="del" data-c="tareas" data-id="${esc(x.id)}" aria-label="Borrar tarea">✕</button></li>`).join('');
+ const evL=ev.map(e=>`<li><span class="hr">${e.desde?esc(e.desde):'todo el día'}</span><span class="grow"><strong>${esc(e.titulo)}</strong>${e.lugar?`<br><span class="muted">${esc(e.lugar)}</span>`:''}${e.invitados&&e.invitados.length?`<br><span class="muted">${e.invitados.length} invitad${e.invitados.length>1?'os':'o'}</span>`:''}</span>${avisoTag(e)}${calBtn(e,'mini','Pasar a Calendar','En Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar evento">✕</button></li>`).join('');
+ const taL=ta.map(x=>`<li class="${x.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(x.id)}" ${x.hecha?'checked':''} aria-label="Marcar hecha"><span class="grow">${esc(x.texto)}</span>${avisoTag(x)}<button class="x" data-act="del" data-c="tareas" data-id="${esc(x.id)}" aria-label="Borrar tarea">✕</button></li>`).join('');
  return `<div class="day ${sd===t?'today':''}"><div class="dh"><b>${DIAS[d.getDay()].slice(0,3)} <small>${d.getDate()}</small></b><button type="button" data-act="aDay" data-d="${sd}" aria-label="Sumar algo el ${DIAS[d.getDay()]} ${d.getDate()}">+</button></div><ul class="list">${evL}${taL}</ul></div>`}
 function weekDays(){return [...Array(7)].map((_,i)=>{const x=new Date(wM);x.setDate(wM.getDate()+i);return x})}
 function renderAgenda(){const ds=weekDays(),mon=ymd(wM),sun=ds[6],t=todayS();
@@ -329,7 +404,7 @@ function renderCal(){const el=$('#calTxt');if(!el)return;
  if(!calApi()){el.textContent=mode==='db'?'Los eventos se abren en Google Calendar con todo cargado y los guardás ahí.':'En modo prueba los eventos se abren en Google Calendar con un link.';$('#calCon').style.display='none';return}
  const t=calTokGet();el.textContent=t?'Google Calendar está conectado. Los eventos se agendan directo y Calendar manda las invitaciones.':'Google Calendar se conecta la primera vez que pasás un evento. Google pide volver a confirmar más o menos cada hora de uso.';
  $('#calCon').style.display=t?'none':'inline-flex'}
-function renderAjustes(){renderCal();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
+function renderAjustes(){renderCal();renderAvisos();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
  $('#privTxt').textContent=mode==='db'?'Entraste con '+(email||'tu cuenta')+'. Todo lo que anotás es privado: lo único que ven otras personas son los gastos que compartís con su mail.':'Estás en modo prueba: los datos quedan solo en este navegador y no se sincronizan.'}
 
 function renderAll(){const n=nombre();$('#coverName').textContent=n?'de '+n:'de puño y letra';
@@ -342,14 +417,22 @@ const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 document.addEventListener('submit',async ev=>{const f=ev.target;const k=f.dataset.form;if(!k)return;ev.preventDefault();const fd=new FormData(f);fd.delete('foto');const v=Object.fromEntries(fd);
  if(k==='tarea'||k==='tareaHoy'){if(!v.texto.trim())return;await add('tareas',{texto:v.texto.trim(),fecha:k==='tareaHoy'?todayS():(v.fecha||''),hecha:false});f.reset();toast('Tarea anotada')}
  else if(k==='item'){const texto=(v.texto||'').trim();if(!texto)return;let dia=v.dia;if(dia==='otro'){dia=v.otro||'';if(!dia){toast('Elegí la fecha');return}}
-  if(aTipo==='tarea'){const o={texto,hecha:false,fecha:dia==='prio'?'':dia};if(dia==='prio')o.semana=ymd(wM);await add('tareas',o);
-   f.elements.texto.value='';toast(dia==='prio'?'Prioridad sumada':'Tarea anotada');if(dia&&dia!=='prio')wM=monday(parse(dia));renderAgenda()}
+  if(aTipo==='tarea'){const o={texto,hecha:false,fecha:dia==='prio'?'':dia};if(dia==='prio')o.semana=ymd(wM);
+   const av=avisosOk()?avisoTarea(o.fecha,v.avisoHora):null;if(av!==null){if(av<=Date.now()){toast('Esa hora ya pasó: elegí otra o sacá el aviso');return}o.aviso=av}
+   await add('tareas',o);
+   f.elements.texto.value='';f.elements.avisoHora.value='';if(o.aviso)avisoGuardado();else toast(dia==='prio'?'Prioridad sumada':'Tarea anotada');if(dia&&dia!=='prio')wM=monday(parse(dia));renderAgenda()}
   else{if(!dia||dia==='prio'){toast('Elegí un día para el evento');return}
    const inv=(v.invitados||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);const bad=inv.filter(x=>!EMAIL.test(x));
    if(bad.length){toast('Revisá este mail: '+bad[0]);return}
    if(v.desde&&v.hasta&&v.hasta<=v.desde){toast('La hora de fin tiene que ser después del inicio');return}
-   const id=newId();await add('eventos',{id,titulo:texto,fecha:dia,desde:v.desde||'',hasta:v.hasta||'',lugar:(v.lugar||'').trim(),invitados:inv,notas:(v.notas||'').trim(),enviado:false});
-   aRec=id;['texto','desde','hasta','lugar','invitados','notas'].forEach(n=>f.elements[n].value='');wM=monday(parse(dia));renderAgenda();toast(calApi()?'Evento guardado. Tocá “Pasar a Calendar” para agendarlo.':'Evento guardado. Pasalo a Calendar para agendarlo.')}}
+   const av=avisosOk()?avisoEvento(dia,v.desde,v.avisoAntes):null;if(av!==null&&av<=Date.now()){toast('El momento del aviso ya pasó: elegí otro o sacá el aviso');return}
+   const id=newId();const eo={id,titulo:texto,fecha:dia,desde:v.desde||'',hasta:v.hasta||'',lugar:(v.lugar||'').trim(),invitados:inv,notas:(v.notas||'').trim(),enviado:false};if(av!==null)eo.aviso=av;await add('eventos',eo);
+   aRec=id;['texto','desde','hasta','lugar','invitados','notas','avisoAntes'].forEach(n=>f.elements[n].value='');wM=monday(parse(dia));renderAgenda();if(av!==null&&!pushSub)avisoGuardado();else toast(calApi()?'Evento guardado. Tocá “Pasar a Calendar” para agendarlo.':'Evento guardado. Pasalo a Calendar para agendarlo.')}}
+ else if(k==='rapida'){const texto=(v.texto||'').trim();if(!texto)return;let fecha='';
+  if(qD==='hoy')fecha=todayS();else if(qD==='manana'){const d=new Date();d.setDate(d.getDate()+1);fecha=ymd(d)}
+  const o={texto,hecha:false,fecha};const av=avisosOk()?avisoTarea(fecha,v.avisoHora):null;
+  if(av!==null){if(av<=Date.now()){toast('Esa hora ya pasó: elegí otra o sacá el aviso');return}o.aviso=av}
+  await add('tareas',o);qClose();if(o.aviso)avisoGuardado();else toast(fecha===todayS()?'Anotado para hoy':fecha?'Anotado para mañana':'Anotado en pendientes')}
  else if(k==='comida'){const id=newId();const file=f.elements.foto&&f.elements.foto.files&&f.elements.foto.files[0];
   await add('comida',{id,fecha:v.fecha||todayS(),momento:v.momento,que:v.que.trim(),nota:(v.nota||'').trim()});f.elements.que.value='';f.elements.nota.value='';if(f.elements.foto)f.elements.foto.value='';
   if(file)await fileToFoto(file,'comida-'+id);else toast('Anotado')}
@@ -370,7 +453,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  else if(a==='fotoDel'){delFoto(b.dataset.k)}
  else if(a==='calSend'){calSend(b.dataset.id)}
  else if(a==='calCon'){calConnect()}
- else if(a==='logout'){if(confirm(db&&db.pending()?'Hay cambios que todavía no se subieron y se van a perder. ¿Salir igual?':'¿Salir de tu cuenta en este dispositivo?')){calTokClear();try{localStorage.removeItem('agenda-cache-'+uid);localStorage.removeItem('agenda-outbox-'+uid)}catch(e){}sb.auth.signOut()}}
+ else if(a==='logout'){if(confirm(db&&db.pending()?'Hay cambios que todavía no se subieron y se van a perder. ¿Salir igual?':'¿Salir de tu cuenta en este dispositivo?')){calTokClear();try{localStorage.removeItem('agenda-cache-'+uid);localStorage.removeItem('agenda-outbox-'+uid)}catch(e){}(pushSub?avOff(true):Promise.resolve()).finally(()=>sb.auth.signOut())}}
  else if(a==='gcal'){const e=S.eventos.find(x=>x.id===b.dataset.id);if(e&&!e.enviado)patch('eventos',e.id,{enviado:true})}
  else if(a==='wPrev'){wM.setDate(wM.getDate()-7);renderAgenda()}
  else if(a==='wNext'){wM.setDate(wM.getDate()+7);renderAgenda()}
@@ -380,6 +463,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  else if(a==='pNext'){pM.setMonth(pM.getMonth()+1);renderPlata()}
  else if(a==='cDay'){$('#cFecha').value=b.dataset.d;renderComida()}
  else if(a==='mSel'){if(skDirty)skSave(true);mSel=b.dataset.k;renderMeses()}
+ else if(a==='qOpen'){qOpen()}
+ else if(a==='qClose'){qClose()}
+ else if(a==='avOn'){avOn()}
+ else if(a==='avOff'){avOff()}
+ else if(a==='avTest'){avTest()}
  else if(a==='lock'){opened=false;$('#cover').classList.remove('hide')}});
 document.addEventListener('keydown',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act=cDay]');if(b&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();b.click()}});
 $('#aTipo').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){aTipo=b.dataset.t;renderAgenda()}});
