@@ -1,7 +1,7 @@
 /* Service worker de Mi agenda: deja abrir la app sin conexión.
    La app se pide primero a internet (así cada mejora aparece sola) y, si no hay conexión, sale de la copia guardada.
    Los datos van aparte: store.js guarda su propia copia en el dispositivo. */
-const V = 'mi-agenda-v4';
+const V = 'mi-agenda-v5';
 const CORE = ['./', 'index.html', 'app.js', 'store.js', 'config.js', 'manifest.webmanifest', 'vendor/supabase.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -31,4 +31,27 @@ self.addEventListener('fetch', e => {
       return hit || net;
     })));
   }
+});
+
+/* Avisos: llegan desde la función agenda-avisos de Supabase, aunque la app esté cerrada. */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  const title = d.title || 'Mi agenda';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '',
+    tag: d.tag || undefined,
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    data: { url: d.url || '#hoy' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '#hoy', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    if (c) return c.focus().then(w => { const t = w || c; return t.navigate ? t.navigate(url).catch(() => t) : t; });
+    return self.clients.openWindow(url);
+  }));
 });
