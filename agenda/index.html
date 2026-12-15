@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi agenda">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f1b7cb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Mi agenda 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600;700&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--desk:light-dark(#ece6db,#2b2724);--deskInk:light-dark(#1f1c1c,#f3eee6);
+--pink:#f1b7cb;--blush:#f7dede;--olive:#8b956f;--oliveL:#cdd2b8;--orange:#ec8f3e;--orangeL:#f6c193;--blue:#3a56d4;--cream:#fbf8f1;--gridc:#e7e0d1;
+--ink:#1f1c1c;--soft:#5e5752;--line:#d6ccbb;--card:#fffdf8;--bg:#fffdf8;--dark:#1f1c1c;
+--p1:var(--pink);--p2:var(--blush);--p3:var(--orangeL);--p4:var(--oliveL);--p5:var(--olive);--p6:#cfd8f3;
+--coil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='26'%3E%3Ccircle cx='9' cy='15' r='4.5' fill='%23cfc5b3'/%3E%3Ccircle cx='39' cy='15' r='4.5' fill='%23cfc5b3'/%3E%3Cpath d='M7 16 C 12 1, 36 1, 41 13' stroke='%23413c38' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+--coilH:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='48'%3E%3Ccircle cx='15' cy='9' r='4.5' fill='%23cfc5b3'/%3E%3Ccircle cx='15' cy='39' r='4.5' fill='%23cfc5b3'/%3E%3Cpath d='M16 7 C 1 12, 1 36, 13 41' stroke='%23413c38' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+--argyle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='200'%3E%3Cpolygon points='80,0 140,100 80,200 20,100' fill='%238b956f'/%3E%3Cpolygon points='0,0 60,0 0,100' fill='%23f6d6d6'/%3E%3Cpolygon points='160,0 100,0 160,100' fill='%23f6d6d6'/%3E%3Cpolygon points='0,200 60,200 0,100' fill='%23f6d6d6'/%3E%3Cpolygon points='160,200 100,200 160,100' fill='%23f6d6d6'/%3E%3C/svg%3E");
+--grid:linear-gradient(var(--gridc) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--gridc) 1px,transparent 1px) 0 0/22px 22px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--deskInk);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:400}
+.ht{font-family:"Gochi Hand",cursive;text-transform:uppercase;line-height:1;letter-spacing:.01em;font-size:clamp(26px,3.6vw,36px)}
+.ht.s{font-size:22px}
+.hand{font-family:"Gochi Hand",cursive}
+.ed{font-family:"Barlow Condensed",sans-serif;font-size:16px;line-height:1.35;margin:0;columns:2 200px;column-gap:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button,.btn{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:10px 18px;font-weight:700;background:var(--ink);color:var(--cream);display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-size:16px}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+button.x{background:transparent;color:var(--soft);min-height:44px;min-width:44px;padding:4px 10px;font-weight:500}
+a{color:inherit}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row>*{flex:1 1 140px}
+.row>button{flex:0 0 auto}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* tapa */
+#cover{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--desk);display:grid;place-items:center;padding:24px}
+#cover.hide{display:none}
+.book{position:relative;width:min(560px,92vw);aspect-ratio:15/21;max-height:calc(100vh - 48px);border-radius:14px 22px 22px 14px;background:var(--pink);overflow:hidden;box-shadow:0 2px 0 #cdbfa9,0 24px 40px rgba(0,0,0,.18);display:grid;grid-template-rows:1fr auto;color:var(--ink)}
+.book::before{content:"";position:absolute;left:-14px;top:18px;bottom:18px;width:48px;background:var(--coil) repeat-y 0 0/48px 26px;z-index:2}
+.book .band{background:var(--orange);height:30%;position:absolute;left:0;right:0;bottom:0}
+.book .strap{position:absolute;top:0;bottom:0;right:9%;width:14px;background:var(--blue);z-index:1}
+.book .in{position:relative;z-index:1;padding:36px 22% 0 52px;display:grid;gap:8px;align-content:start}
+.book .yr{font-family:"Gochi Hand",cursive;font-size:clamp(70px,16vw,130px);line-height:.9}
+.book .who{font-family:"Gochi Hand",cursive;font-size:clamp(26px,5vw,38px);text-transform:uppercase;line-height:1}
+.book .box{position:relative;z-index:2;margin:0 22% 28px 52px;background:var(--cream);border-radius:14px;padding:16px;display:grid;gap:10px;box-shadow:3px 3px 0 var(--ink)}
+.book .box p{margin:0;font-size:15px}
+
+/* cabecera */
+.top{background:var(--cream);color:var(--ink);position:sticky;top:0;z-index:5;border-bottom:1.5px solid var(--ink);padding-top:env(safe-area-inset-top)}
+.bar{max-width:1240px;margin:auto;display:flex;gap:12px;align-items:center;padding:10px 16px}
+.bar .logo{font-family:"Gochi Hand",cursive;font-size:26px;text-transform:uppercase;white-space:nowrap}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav a{flex:none;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;font-size:16px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--olive);color:var(--cream)}
+.panelbtn{flex:none;background:var(--orange);color:var(--ink);text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:15px;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+
+main{max-width:1240px;margin:auto;padding:28px max(16px,env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.view{display:none;gap:30px}.view.on{display:grid}
+.banner{background:var(--orangeL);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px}
+
+/* doble página */
+.spread{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:16px;box-shadow:0 2px 0 #cdbfa9,0 16px 30px rgba(0,0,0,.13)}
+.spread::before{content:"";position:absolute;top:14px;bottom:14px;left:50%;width:48px;margin-left:-24px;background:var(--coil) repeat-y 0 0/48px 26px;z-index:3;pointer-events:none}
+.page{--bg:#fffdf8;color-scheme:light;color:var(--ink);padding:30px;display:grid;gap:16px;align-content:start;position:relative}
+.page.l{background:var(--pink);border-radius:16px 3px 3px 16px;padding-right:44px}
+.page.r{background:var(--cream);background:var(--grid),var(--cream);border-radius:3px 16px 16px 3px;padding-left:44px}
+.page.solo{border-radius:16px;padding:30px;box-shadow:0 2px 0 #cdbfa9,0 16px 30px rgba(0,0,0,.13)}
+.page.pinkp{background:var(--pink)}
+.strip{height:64px;margin:-30px -30px 0 -44px;background:var(--argyle) 0 -40px/96px 120px;border-radius:0 16px 0 0}
+.page.solo .strip{margin:-30px -30px 0;border-radius:16px 16px 0 0}
+@media(max-width:760px){
+ .spread{grid-template-columns:minmax(0,1fr)}
+ .spread::before{top:-14px;bottom:auto;left:18px;right:18px;width:auto;height:48px;margin:0;background:var(--coilH) repeat-x 0 0/26px 48px}
+ .page.l{border-radius:16px 16px 3px 3px;padding:44px 22px 26px}
+ .page.r{border-radius:3px 3px 16px 16px;padding:26px 22px}
+ .strip{margin:-26px -22px 0;border-radius:0}
+ .page.solo{padding:26px 22px}.page.solo .strip{margin:-26px -22px 0}
+}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--blush);color:var(--ink);width:max-content}
+.tag.o{background:var(--olive);color:var(--cream)}
+.muted{color:var(--soft);font-size:14px}
+.note{font-size:14px;color:var(--soft);margin:0}
+.empty{color:var(--soft);font-family:"Gochi Hand",cursive;font-size:22px}
+.scrib{font-family:"Gochi Hand",cursive;text-transform:uppercase;font-size:24px;line-height:1.05;transform:rotate(-2deg)}
+
+/* hoy */
+.dnum{font-family:"Gochi Hand",cursive;font-size:clamp(90px,14vw,150px);line-height:.8}
+.qbox{background:var(--cream);border-radius:12px;padding:14px 16px;display:grid;gap:4px;box-shadow:3px 3px 0 var(--ink)}
+.qbox .v{font-family:"Gochi Hand",cursive;font-size:24px;line-height:1.15}
+
+/* listas */
+ul.list{list-style:none;margin:0;padding:0;display:grid}
+ul.list li{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1.5px dashed var(--line)}
+ul.list li:last-child{border-bottom:0}
+ul.list .grow{flex:1}
+.chk{appearance:none;width:30px;height:30px;min-height:30px;padding:0;border:2px solid var(--ink);border-radius:7px;flex:none;cursor:pointer;display:grid;place-content:center;background:var(--card)}
+.chk:checked{background:var(--olive);border-color:var(--olive)}
+.chk:checked::after{content:"✓";color:var(--cream);font-weight:800;font-size:17px}
+li.done .grow{text-decoration:line-through;color:var(--soft)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--card);color:var(--ink);border:1.5px solid var(--ink);min-height:42px;padding:6px 14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+
+/* calendario */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal b{font-size:12px;text-align:center;color:var(--soft);font-weight:600}
+.cal span{aspect-ratio:1;border-radius:8px;display:grid;place-content:center;font-weight:600;font-size:15px;position:relative;background:var(--card);border:1.5px solid var(--line)}
+.cal span.out{opacity:.35}
+.cal span.now{background:var(--olive);color:var(--cream);border-color:var(--olive)}
+.cal span.ev::after{content:"";position:absolute;bottom:5px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--orange)}
+.gcal{background:var(--blue);color:#fff;text-decoration:none;border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;white-space:nowrap;min-height:36px;display:inline-flex;align-items:center}
+.gcal.sent{background:var(--oliveL);color:var(--ink)}
+
+/* plata */
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big div{border-radius:12px;padding:12px;color:var(--ink);border:1.5px solid var(--ink)}
+.big div:nth-child(1){background:var(--oliveL)}.big div:nth-child(2){background:var(--blush)}.big div:nth-child(3){background:var(--orangeL)}
+.big small{font-size:13px;font-weight:700;display:block}
+.big strong{font-size:clamp(18px,2.6vw,26px);font-weight:700}
+.bars{display:grid;gap:8px}
+.bars .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.bars .t{height:14px;border-radius:999px;background:var(--blush);overflow:hidden}
+.bars .t i{display:block;height:100%;background:var(--olive);border-radius:999px}
+.amt{font-weight:700;white-space:nowrap}
+.amt.in{color:#4f6a2a}
+
+/* meses */
+.months{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px}
+.months button{flex:none;scroll-snap-align:start;min-width:70px;background:var(--cream);color:var(--ink);border:1.5px solid var(--ink);font-weight:600}
+.months button[aria-pressed=true]{background:var(--olive);color:var(--cream);border-color:var(--olive)}
+.mname{font-family:"Gochi Hand",cursive;text-transform:uppercase;font-size:clamp(54px,9vw,96px);line-height:.85}
+.mfr{font-family:"Gochi Hand",cursive;font-size:clamp(22px,2.8vw,28px);line-height:1.15;max-width:24ch}
+.argyle{background:var(--argyle) 0 0/160px 200px,var(--grid),var(--cream)!important;min-height:420px;display:grid;align-content:space-between}
+.argyle .scrib{background:var(--cream);padding:8px 10px;width:max-content;max-width:100%;box-shadow:2px 2px 0 var(--ink)}
+.weeks{display:grid;gap:10px}
+.wk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:12px;border-radius:10px;background:var(--card);border:1.5px solid var(--line)}
+.wk .n{grid-row:span 2;font-weight:700;font-size:13px;background:var(--pink);color:var(--ink);border-radius:8px;padding:6px 8px;height:max-content;text-align:center}
+.wk p{margin:0}.wk .tp{color:var(--soft);font-size:14px}
+ol.cons{margin:0;padding-left:22px;display:grid;gap:6px}
+
+/* agenda semanal */
+.wkbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wkbar .ht{flex:1 1 200px;text-align:center}
+.wkbar button{flex:none}
+.spread.wk .page.l{background:var(--grid),var(--cream)}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;background:rgba(255,253,248,.55)}
+.dcol{display:grid;grid-template-rows:auto auto;align-content:start;border-left:1.5px solid var(--ink)}
+.day{display:grid;align-content:start;min-height:300px;border-left:1.5px solid var(--ink)}
+.days>.day:first-child{border-left:0}
+.dcol .day{border-left:0;min-height:150px}
+.dcol .day+.day{border-top:1.5px solid var(--ink)}
+.dh{display:flex;align-items:center;gap:6px;background:var(--pink);padding:4px 4px 4px 10px;border-bottom:1.5px solid var(--ink)}
+.dh b{flex:1;font-family:"Gochi Hand",cursive;text-transform:uppercase;font-size:20px;font-weight:400;line-height:1}
+.dh b small{font-family:Barlow,sans-serif;font-size:13px;text-transform:none;font-weight:600}
+.day.today .dh{background:var(--olive);color:var(--cream)}
+.dh button{min-height:40px;min-width:40px;padding:0;background:transparent;color:inherit;border:1.5px solid currentColor;font-size:20px;line-height:1}
+.day ul.list{padding:4px 8px 8px}
+.day ul.list li{flex-wrap:wrap;gap:6px 8px;padding:8px 0}
+.day .grow{flex:1 1 90px;font-size:15px;line-height:1.3}
+.day .chk{width:26px;height:26px;min-height:26px}
+.hr{font-weight:700;font-size:13px;background:var(--orangeL);border-radius:6px;padding:2px 6px}
+.gcal.mini{font-size:12px;padding:4px 10px;min-height:32px}
+.qhand{font-family:"Gochi Hand",cursive;font-size:22px;line-height:1.15;margin:0}
+.evx{display:none}.addform.ev .evx{display:grid}.addform.ev .row.evx{display:flex}
+@media(max-width:1000px){.days{grid-template-columns:minmax(0,1fr)}.day,.dcol{border-left:0;min-height:0}.days>*+*{border-top:1.5px solid var(--ink)}.dcol .day{min-height:0}}
+
+/* fotos */
+.foto{display:grid;gap:10px;justify-items:start}
+.polaroid{margin:0;background:#fff;padding:10px 10px 12px;box-shadow:0 2px 0 #d7cbb6,0 8px 16px rgba(0,0,0,.12);transform:rotate(-2deg);position:relative;max-width:min(100%,320px)}
+.polaroid::before{content:"";position:absolute;top:-12px;left:50%;width:84px;height:24px;margin-left:-42px;background:rgba(236,143,62,.55);transform:rotate(3deg)}
+.polaroid img{display:block;width:100%;height:auto;max-height:360px;object-fit:cover}
+.polaroid figcaption{font-family:"Gochi Hand",cursive;font-size:18px;padding-top:6px}
+.addfoto{display:flex;align-items:center;justify-content:center;min-height:120px;width:100%;max-width:320px;border:2px dashed var(--ink);border-radius:12px;background:rgba(255,253,248,.6);font-family:"Gochi Hand",cursive;font-size:22px;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.foto.mini{gap:4px}
+.foto.mini .polaroid{padding:4px 4px 6px;transform:rotate(2deg);max-width:84px}.foto.mini .polaroid::before{display:none}.foto.mini figcaption{display:none}
+.foto.mini .addfoto{min-height:44px;font-size:15px;padding:0 10px;max-width:none;width:auto;border-width:1.5px}
+.foto.mini .row{display:none}
+
+/* boceto */
+#sk{width:100%;display:block;border-radius:10px;border:1.5px solid var(--ink);background:#fff;touch-action:none;cursor:crosshair}
+.sktools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sktools .dotc{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:2px solid var(--ink)}
+.sktools .dotc[aria-pressed=true]{box-shadow:0 0 0 3px var(--cream),0 0 0 6px var(--ink)}
+.sktools .t{background:var(--card);color:var(--ink);border:1.5px solid var(--ink);min-height:44px;padding:6px 14px;font-weight:600}
+.sktools .t[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:999px;font-weight:700;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="cover" aria-label="Entrada">
+ <div class="book">
+  <i class="band"></i><i class="strap"></i>
+  <div class="in">
+   <span class="ht s">Mi agenda</span>
+   <span class="yr">2027</span>
+   <span class="who" id="coverName">de puño y letra</span>
+  </div>
+  <div class="box">
+   <strong style="font-size:19px">Entrar a mi agenda</strong>
+   <p id="loginMsg">Abriendo…</p>
+   <button id="enter" disabled style="display:none">Abrir mi agenda</button>
+   <button id="gIn" style="display:none">Entrar con Google</button>
+   <form id="mailF" style="display:none;gap:8px"><label>Tu mail<input name="mail" type="email" autocomplete="email" autocapitalize="off" required></label><button>Mandarme un código</button></form>
+   <form id="codeF" style="display:none;gap:8px"><label>Código que te llegó por mail<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Entrar</button><button type="button" class="ghost" id="otroMail">Usar otro mail</button></form>
+   <button id="demo" class="ghost" style="display:none">Probar en este navegador</button>
+  </div>
+ </div>
+</section>
+
+<header class="top">
+ <div class="bar">
+  <span class="logo">Mi agenda</span>
+  <nav id="nav">
+   <a href="#hoy">Hoy</a><a href="#agenda">Agenda</a><a href="#comida">Comida</a><a href="#plata">Plata</a><a href="#meses">Meses</a><a href="#ajustes">Ajustes</a>
+  </nav>
+  <a class="panelbtn" id="panelTop" href="#ajustes">Mi panel ↗</a>
+ </div>
+</header>
+
+<main>
+ <p class="banner" id="modeBanner" style="display:none"></p>
+
+ <!-- HOY -->
+ <section class="view" id="v-hoy">
+  <div class="spread">
+   <div class="page l">
+    <span class="ht s" id="hoyDia"></span>
+    <div style="display:flex;align-items:end;gap:14px;flex-wrap:wrap"><span class="dnum" id="hoyNum"></span><span class="ht" id="hoyMes" style="padding-bottom:10px"></span></div>
+    <div class="qbox"><span class="tag o" id="hoyWk"></span><span class="v" id="hoyQ"></span></div>
+    <div class="qbox" style="background:var(--blush)"><span class="tag">Tip creativo de la semana</span><span class="v" style="font-size:21px" id="hoyT"></span></div>
+    <span class="ht s" style="margin-top:6px">Foto del día</span>
+    <div class="foto" id="hoyFoto"></div>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="ht">Para hoy</span>
+    <form class="row" data-form="tareaHoy"><input name="texto" placeholder="Anotá una tarea" required aria-label="Nueva tarea"><button>Sumar</button></form>
+    <ul class="list" id="hoyTareas"></ul>
+    <span class="ht s">Lo que viene</span>
+    <ul class="list" id="hoyEventos"></ul>
+    <span class="ht s">Este mes en plata</span>
+    <div class="big" id="hoyPlata"></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- AGENDA -->
+ <section class="view" id="v-agenda">
+  <div class="wkbar">
+   <button class="ghost" data-act="wPrev" aria-label="Semana anterior">‹</button>
+   <span class="ht" id="aRango"></span>
+   <button class="ghost" data-act="wNext" aria-label="Semana siguiente">›</button>
+   <button class="ghost" data-act="wHoy">Esta semana</button>
+  </div>
+  <form class="page solo pinkp addform" data-form="item" id="aForm">
+   <div class="row" style="align-items:center"><span class="ht" style="flex:1 1 auto">Sumar a la agenda</span>
+    <div class="seg" id="aTipo" style="flex:0 0 auto"><button type="button" data-t="tarea" aria-pressed="true">Tarea</button><button type="button" data-t="evento" aria-pressed="false">Evento</button></div></div>
+   <div class="row"><label style="flex:3 1 240px">Qué<input name="texto" id="aTexto" required placeholder="Ej: comprar cartulinas"></label>
+    <label style="flex:1 1 200px">Día<select name="dia" id="aDia"></select></label>
+    <label id="aOtroL" style="display:none">Fecha<input type="date" name="otro" id="aOtro"></label></div>
+   <div class="row evx"><label>Desde<input type="time" name="desde"></label><label>Hasta<input type="time" name="hasta"></label><label style="flex:2 1 220px">Dónde<input name="lugar" placeholder="Dirección o link"></label></div>
+   <div class="evx" style="gap:10px"><label>Invitar por mail (separá con comas)<input name="invitados" type="text" inputmode="email" autocapitalize="off" placeholder="ana@ejemplo.com, juan@ejemplo.com"></label>
+    <label>Notas<textarea name="notas" style="min-height:60px"></textarea></label></div>
+   <div class="row" style="align-items:center"><button style="flex:0 0 auto">Sumar</button><div id="aRecien" style="flex:1 1 200px"></div></div>
+   <p class="note evx" style="color:var(--ink)">El evento queda en tu agenda. Con “Pasar a Calendar” lo agendás en tu Google Calendar, y Calendar le manda la invitación a cada mail.</p>
+  </form>
+  <div class="spread wk">
+   <div class="page l">
+    <span class="ht s">Prioridades de la semana</span>
+    <ul class="list" id="aPrio"></ul>
+    <div class="days" id="aIzq"></div>
+   </div>
+   <div class="page r">
+    <div class="row" style="align-items:start;flex-wrap:nowrap"><p class="qhand" id="aPreg" style="flex:1 1 auto"></p><span class="mname" id="aMes" style="flex:0 0 auto;font-size:clamp(36px,5vw,58px)"></span></div>
+    <div class="days" id="aDer"></div>
+   </div>
+  </div>
+  <div class="spread">
+   <div class="page l">
+    <span class="ht s">Notas de la semana</span>
+    <textarea id="aNotas" style="min-height:140px" aria-label="Notas de la semana"></textarea>
+    <p class="note" id="aSaved" style="color:var(--ink)">Se guarda solo mientras escribís.</p>
+   </div>
+   <div class="page r">
+    <span class="ht s">Pendientes</span>
+    <p class="note">Tareas sin día y las que quedaron de semanas anteriores.</p>
+    <ul class="list" id="aPend"></ul>
+   </div>
+  </div>
+ </section>
+
+ <!-- COMIDA -->
+ <section class="view" id="v-comida">
+  <div class="spread">
+   <div class="page l">
+    <h2 class="ht">Qué comí</h2>
+    <p class="ed">Un registro sin juicio: qué comiste, a qué hora y cómo te sentiste. Mirarlo después de unas semanas ayuda a ver patrones, y sumarle una foto lo vuelve un diario lindo de mirar.</p>
+    <form data-form="comida" style="display:grid;gap:10px">
+     <div class="row"><label>Día<input type="date" name="fecha" id="cFecha"></label>
+      <label>Momento<select name="momento"><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Colación</option></select></label></div>
+     <label>Qué comí<input name="que" required placeholder="Ej: tostadas con palta y un café"></label>
+     <label>Cómo me sentí (opcional)<input name="nota" placeholder="Con hambre, liviana, rico…"></label>
+     <label>Foto (opcional)<input type="file" name="foto" accept="image/*"></label>
+     <button>Anotar</button>
+    </form>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="ht" id="cTitle"></span>
+    <div class="cal" id="cWeek"></div>
+    <ul class="list" id="listComida"></ul>
+   </div>
+  </div>
+ </section>
+
+ <!-- PLATA -->
+ <section class="view" id="v-plata">
+  <div class="spread">
+   <div class="page l">
+    <div class="row" style="align-items:center"><button class="ghost" data-act="pPrev" style="flex:none" aria-label="Mes anterior">‹</button><h2 class="ht" id="pMes" style="flex:1;text-align:center"></h2><button class="ghost" data-act="pNext" style="flex:none" aria-label="Mes siguiente">›</button></div>
+    <div class="big" id="pTot"></div>
+    <form data-form="plata" style="display:grid;gap:10px">
+     <div class="seg" id="pTipo"><button type="button" data-t="gasto" aria-pressed="true">Gasto</button><button type="button" data-t="ingreso" aria-pressed="false">Ingreso</button></div>
+     <div class="row"><label>Monto ($)<input name="monto" type="number" inputmode="decimal" min="0" step="0.01" required></label><label>Día<input type="date" name="fecha" id="pFecha"></label></div>
+     <label>Detalle<input name="desc" required placeholder="Ej: materiales de librería"></label>
+     <label>Categoría<select name="cat" id="pCat"></select></label>
+     <label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink)" id="pShareLbl"><input type="checkbox" class="chk" name="compartir"> Compartir este gasto</label>
+     <label id="pConL" style="display:none">Con quién (mails, separados con comas)<input name="con" type="text" inputmode="email" autocapitalize="off" placeholder="ana@ejemplo.com"></label>
+     <button>Guardar</button>
+    </form>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="ht s">En qué se fue</span><div class="bars" id="pBars"></div>
+    <span class="ht s">Movimientos</span><ul class="list" id="listPlata"></ul>
+   </div>
+  </div>
+  <div class="page solo r" style="padding-left:30px">
+   <div class="strip"></div>
+   <span class="ht">Gastos compartidos</span>
+   <p class="note" id="shareNote">Cada gasto compartido lo ven solo las personas cuyo mail pusiste. Ellas entran a esta misma app con ese mail y lo ven acá. Tus tareas, eventos, comidas, fotos e ingresos siguen siendo solo tuyos.</p>
+   <div class="bars" id="sPer"></div>
+   <ul class="list" id="listComp"></ul>
+  </div>
+ </section>
+
+ <!-- MESES -->
+ <section class="view" id="v-meses">
+  <div class="months" id="mList"></div>
+  <div class="spread">
+   <div class="page l" id="mCover"></div>
+   <div class="page r argyle" id="mArg"></div>
+  </div>
+  <div class="spread">
+   <div class="page l">
+    <h3 class="ht" id="mBalT"></h3>
+    <label>¿Qué salió bien?<textarea data-bal="bien"></textarea></label>
+    <label>¿Qué quiero cambiar?<textarea data-bal="cambiar"></textarea></label>
+    <label>Una palabra para este mes<input data-bal="palabra"></label>
+    <p class="note" id="mSaved">Se guarda solo mientras escribís.</p>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="tag o">Disparador creativo del mes</span>
+    <h3 class="ht" id="mDispT"></h3>
+    <ol class="cons" id="mDisp"></ol>
+    <label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" class="chk" id="mHecho"> ¡Lo hice!</label>
+   </div>
+  </div>
+  <div class="page solo r" style="padding-left:30px">
+   <div class="row" style="align-items:center"><h3 class="ht" style="flex:1 1 auto">Boceto del mes</h3><span class="note" id="skMsg" style="flex:0 0 auto"></span></div>
+   <div class="sktools" id="skTools">
+    <button class="dotc" data-sk="col" data-v="#1f1c1c" aria-pressed="true" aria-label="Negro" style="background:#1f1c1c"></button>
+    <button class="dotc" data-sk="col" data-v="#e889ab" aria-pressed="false" aria-label="Rosa" style="background:#e889ab"></button>
+    <button class="dotc" data-sk="col" data-v="#8b956f" aria-pressed="false" aria-label="Oliva" style="background:#8b956f"></button>
+    <button class="dotc" data-sk="col" data-v="#ec8f3e" aria-pressed="false" aria-label="Naranja" style="background:#ec8f3e"></button>
+    <button class="dotc" data-sk="col" data-v="#3a56d4" aria-pressed="false" aria-label="Azul" style="background:#3a56d4"></button>
+    <button class="t" data-sk="w" data-v="2" aria-pressed="false">Fino</button>
+    <button class="t" data-sk="w" data-v="4" aria-pressed="true">Medio</button>
+    <button class="t" data-sk="w" data-v="9" aria-pressed="false">Grueso</button>
+    <button class="t" data-sk="erase" aria-pressed="false">Goma</button>
+    <button class="t" data-sk="pen" aria-pressed="false">Solo lápiz</button>
+    <button class="t" data-sk="clear">Borrar todo</button>
+   </div>
+   <canvas id="sk" aria-label="Hoja para dibujar"></canvas>
+   <p class="note">Pensada para el Apple Pencil: el trazo se hace más grueso cuanto más apretás. Con “Solo lápiz” activado, la palma y los dedos no dibujan. Se guarda sola.</p>
+  </div>
+  <div class="page solo pinkp">
+   <h3 class="ht">Semana a semana</h3><p class="note" style="color:var(--ink)">Una pregunta para repensarte y un tip creativo por semana.</p><div class="weeks" id="mWeeks"></div>
+  </div>
+ </section>
+
+ <!-- AJUSTES -->
+ <section class="view" id="v-ajustes">
+  <div class="spread">
+   <form class="page l" data-form="perfil">
+    <h2 class="ht">Tu agenda</h2>
+    <label>Cómo querés que diga la tapa<input name="nombre" placeholder="Delfina"></label>
+    <span class="ht s">Tu panel</span>
+    <label>Nombre del panel<input name="panelNombre" placeholder="Mi panel"></label>
+    <label>Link (tiene que empezar con https://)<input name="panelUrl" type="url" placeholder="https://"></label>
+    <button>Guardar</button>
+   </form>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="ht">Privacidad</span>
+    <p id="privTxt"></p>
+    <span class="ht s">Google Calendar</span>
+    <p id="calTxt"></p>
+    <button class="ghost" id="calCon" data-act="calCon" style="justify-self:start;display:none">Conectar Google Calendar</button>
+    <div class="row" style="gap:8px"><button class="ghost" data-act="lock" style="flex:none">Cerrar la agenda</button><button class="ghost" id="logout" data-act="logout" style="flex:none;display:none">Salir de mi cuenta</button></div>
+   </div>
+  </div>
+ </section>
+</main>
+<input type="file" id="fotoIn" accept="image/*" hidden>
+<div class="toast" id="toast" role="status"></div>
+<script src="vendor/supabase.js"></script>
+<script src="store.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
