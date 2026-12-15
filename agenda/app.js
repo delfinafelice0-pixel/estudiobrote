@@ -334,7 +334,7 @@ function renderAjustes(){renderCal();$('#logout').style.display=mode==='db'?'inl
 
 function renderAll(){const n=nombre();$('#coverName').textContent=n?'de '+n:'de puño y letra';
  const pu=S.perfil.panelUrl;const pt=$('#panelTop');
- if(pu&&/^https:\/\//i.test(pu)){pt.href=pu;pt.target='_blank';pt.rel='noopener';pt.textContent=(S.perfil.panelNombre||'Mi panel')+' ↗'}else{pt.href='#ajustes';pt.removeAttribute('target');pt.textContent='Sumar mi panel'}
+ if(pu&&/^https:\/\//i.test(pu)){pt.href=pu;pt.target='_blank';pt.rel='noopener';pt.textContent=(S.perfil.panelNombre||'Mi panel')+' ↗';pt.classList.remove('vacio')}else{pt.href='#ajustes';pt.removeAttribute('target');pt.textContent='Sumar mi panel';pt.classList.add('vacio')}
  renderHoy();renderAgenda();renderComida();renderPlata();renderMeses();renderAjustes()}
 
 /* ---------- acciones ---------- */
