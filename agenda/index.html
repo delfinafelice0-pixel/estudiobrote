@@ -442,6 +442,7 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
     <ul class="list" id="hoyEventos"></ul>
     <span class="ht s">Este mes en plata</span>
     <div class="big" id="hoyPlata"></div>
+    <div id="hoyMas" style="display:grid;gap:10px"></div>
    </div>
   </div>
  </section>
@@ -716,7 +717,10 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
 <dialog id="qDlg" aria-labelledby="qT">
  <form class="qform" data-form="rapida">
   <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="ht" id="qT" style="flex:1 1 auto">Anotar rápido</span><button type="button" class="x" data-act="qClose" aria-label="Cerrar" style="flex:none">✕</button></div>
+  <div class="seg" id="qKind" role="group" aria-label="Qué querés anotar"><button type="button" data-k="tarea" aria-pressed="true">Tarea</button><button type="button" data-k="gasto" aria-pressed="false">Gasto</button><button type="button" data-k="comida" aria-pressed="false">Comida</button></div>
   <input name="texto" id="qTexto" required placeholder="Qué tenés que hacer" aria-label="Qué tenés que hacer" autocomplete="off" enterkeyhint="done">
+  <div class="row" id="qGasto" style="display:none"><label>Monto ($)<input name="qMonto" type="number" inputmode="decimal" min="0" step="0.01"></label><label>Categoría<select name="qCat"></select></label></div>
+  <div class="row" id="qComida" style="display:none;align-items:center"><label>Momento<select name="qMomento"><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Colación</option></select></label><label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" class="chk" name="qCasera"> La hice en casa</label></div>
   <div class="seg" id="qDia" role="group" aria-label="Cuándo"><button type="button" data-d="hoy" aria-pressed="true">Hoy</button><button type="button" data-d="manana" aria-pressed="false">Mañana</button><button type="button" data-d="" aria-pressed="false">Sin día</button></div>
   <label class="avx">Avisarme a las (opcional)<input type="time" name="avisoHora"></label>
   <label id="qObjL" hidden>Objetivo (opcional)<select name="obj" id="qObj"></select></label>
