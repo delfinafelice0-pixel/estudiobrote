@@ -72,7 +72,7 @@ function subscribe(){
  const done=snap=>{if(!snap.metadata.fromCache&&pending>0){pending--;if(!pending){clearTimeout(timer);banner('')}}};
  COLLS.forEach(c=>cref(c).onSnapshot(s=>{
    if(c==='meses'||c==='semanas'){const m={};s.docs.forEach(d=>m[d.id]=d.data());S[c]=m}
-   else S[c]=s.docs.map(d=>({...d.data(),id:d.id}));
+   else{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));if(c==='eventos')S.eventos=S.eventos.filter(x=>!x.borrado)}
    done(s);renderAll()},e=>{pending=0;clearTimeout(timer);banner('No pude conectar con tus datos guardados.')}));
  base.onSnapshot(s=>{S.perfil=s.exists?{...s.data()}:{};done(s);renderAll()},()=>{});
  const cm={mine:[],shared:[]};const merge=()=>{const m=new Map();cm.mine.concat(cm.shared).forEach(x=>m.set(x.id,x));S.compartido=[...m.values()]};
@@ -153,12 +153,14 @@ function onSession(ev,s){authReady=true;session=s||null;
    if(pend.u!==u.id){toast('Elegiste otra cuenta de Google. Entrá de nuevo con la tuya.');sb.auth.signOut();return}
    if(s.provider_token){uid=u.id;calTokSet(s.provider_token);calResume=pend.ev||'';if(!calResume)toast('Listo, Google Calendar conectado.')}}
   if(mode!=='db'){uid=u.id;email=(u.email||'').toLowerCase();const md=u.user_metadata||{};meName=(md.full_name||md.name||'').split(' ')[0];
-   mode='db';db=AgendaStore(sb,uid,storeErr);base=db.collection('usuarios').doc(uid);subscribe();vapidLoad();pushCheck(true);
+   mode='db';db=AgendaStore(sb,uid,storeErr);base=db.collection('usuarios').doc(uid);subscribe();vapidLoad();pushCheck(true);gcalEstado(true);
    if(pend&&ev==='SIGNED_IN')open('db')}
   if(calResume){const id=calResume;let n=0;const tryIt=()=>{if(S.eventos.some(x=>x.id===id)){calResume='';calSend(id)}else if(++n<20)setTimeout(tryIt,500);else calResume=''};setTimeout(tryIt,300)}}
  else if(mode==='db'){location.reload();return}
  loginUI();renderAll()}
+let gcalVuelta='';
 function boot(){
+ try{const q=new URLSearchParams(location.search);const v=q.get('gcal');if(v){gcalVuelta=v;history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
  if(!supaOk()){loginUI();renderAll();return}
  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
@@ -344,6 +346,45 @@ function calBody(e){const b={summary:e.titulo||'Evento',reminders:{useDefault:tr
  else{const t=parse(e.fecha);t.setDate(t.getDate()+1);b.start={date:e.fecha};b.end={date:ymd(t)}}
  if(e.invitados&&e.invitados.length)b.attendees=e.invitados.map(x=>({email:x}));
  return b}
+/* Google Calendar en las dos direcciones (calendario: 'sync'). El trabajo lo hace la función agenda-calendar de Supabase:
+   guarda el permiso de Google en el servidor, pasa a Calendar lo que cargás o borrás acá, y trae lo que cambia allá. */
+let gcal={cargado:false,conectado:false,email:'',ultimo:null,estado:'',falta:false},gcalT=null,gcalLast=0,gcalBusy=false,gcalAgain=false;
+const calSync=()=>mode==='db'&&CFG.calendario==='sync';
+const calOn=()=>calSync()&&gcal.conectado&&gcal.estado!=='reconectar';
+async function gcalFn(ruta){const {data}=await sb.auth.getSession();const s=data&&data.session;if(!s)throw Object.assign(new Error('sesion'),{code:'sesion'});
+ const r=await fetch(CFG.supabaseUrl+'/functions/v1/agenda-calendar/'+ruta,{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:CFG.supabaseKey,'Content-Type':'application/json'},body:'{}'});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const code=j.error||(r.status===404||j.code==='NOT_FOUND'?'falta':String(r.status));throw Object.assign(new Error(code),{code})}
+ return j}
+async function gcalEstado(inicio){if(!calSync())return;
+ try{const j=await gcalFn('estado');gcal={...gcal,cargado:true,falta:false,conectado:!!j.conectado,email:j.email||'',ultimo:j.ultimo||null,estado:j.estado||''}}
+ catch(e){gcal={...gcal,cargado:true,falta:e.code==='falta'};if(inicio&&gcalVuelta)toast('No pude revisar la conexión con Calendar. Probá de nuevo en un rato.')}
+ if(gcalVuelta){const v=gcalVuelta;gcalVuelta='';
+  toast(v==='ok'?'Listo: tu Google Calendar quedó conectado. Ya traigo tus eventos.':v==='cancelado'?'No se conectó Calendar: cancelaste en Google.':v==='permiso'?'Google no dio permiso para el calendario. Al conectar, dejá tildado el permiso de Calendar.':v==='vencido'?'Tardó demasiado. Tocá “Conectar Google Calendar” de nuevo.':'No pude conectar Calendar. Probá de nuevo.');
+  if(v==='ok'){location.hash='#agenda'}}
+ if(opened)renderAll();
+ if(inicio&&calOn())gcalSync(0)}
+function gcalSync(ms){if(!calOn())return;clearTimeout(gcalT);gcalT=setTimeout(gcalRun,ms===undefined?1200:ms)}
+async function gcalRun(){if(gcalBusy){gcalAgain=true;return}gcalBusy=true;gcalLast=Date.now();
+ try{if(db)await db.flush();const j=await gcalFn('sincronizar');
+  if(j.conectado===false){gcal.conectado=false}
+  else if(j.estado==='reconectar'){if(gcal.estado!=='reconectar')toast('Google pidió volver a conectar tu Calendar. Andá a Ajustes.');gcal.estado='reconectar'}
+  else if(j.ok){gcal.estado='ok';gcal.ultimo=new Date().toISOString()}}
+ catch(e){}
+ finally{gcalBusy=false;if(opened)renderAll();if(gcalAgain){gcalAgain=false;gcalSync()}}}
+async function gcalConnect(){if(!sb||!session)return;const b=$('#calCon');if(b)b.disabled=true;
+ try{const j=await gcalFn('conectar');if(j.url&&/^https:\/\/accounts\.google\.com\//.test(j.url)){toast('Te llevo a Google para conectar tu Calendar…');location.href=j.url}else throw new Error('url')}
+ catch(e){toast(e.code==='falta'?'Todavía falta instalar la conexión con Calendar en Supabase (guía, parte 4).':e.code==='falta-google'?'Faltan los datos de Google en Supabase (guía, parte 4).':'No pude abrir Google. Probá de nuevo.')}
+ finally{if(b)b.disabled=false}}
+async function gcalOff(){if(!confirm('Desconecto tu Google Calendar de la agenda. Los eventos que vinieron de Calendar se van de acá, pero siguen en Calendar. ¿Sigo?'))return;
+ try{await gcalFn('desconectar');gcal={...gcal,conectado:false,email:'',ultimo:null,estado:''};toast('Listo, Calendar desconectado.')}
+ catch(e){toast('No pude desconectar. Probá de nuevo.')}renderAll()}
+async function calPush(id){const e=S.eventos.find(x=>x.id===id);if(!e||!calOn())return;
+ const inv=e.invitados||[];let invitar=false;
+ if(inv.length)invitar=confirm('¿Google Calendar les manda la invitación a: '+inv.join(', ')+'? Si tocás Cancelar, el evento pasa a tu Calendar igual, sin invitarlos.');
+ await patch('eventos',id,{calPend:true,calError:false,invitar});gcalSync(300);toast('Lo paso a tu Google Calendar.')}
+const hace=iso=>{const m=Math.round((Date.now()-Date.parse(iso))/60000);return !(m>=0)?'':m<1?'recién':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&calOn()&&Date.now()-gcalLast>60000)gcalSync(500)});
 const calBusy={};
 async function calSend(id){const e=S.eventos.find(x=>x.id===id);if(!e||e.calId||calBusy[id])return;
  const inv=e.invitados||[];
@@ -362,6 +403,11 @@ async function calSend(id){const e=S.eventos.find(x=>x.id===id);if(!e||e.calId||
  catch(err){toast('Sin conexión: no pude pasarlo a Calendar. Probá cuando tengas internet.')}
  finally{delete calBusy[id];renderAll()}}
 function calBtn(e,cls,txtNo,txtSiLink){
+ if(calOn()){
+  if(e.calId&&!e.calPend){const l=okCalLink(e.calLink)?e.calLink:'https://calendar.google.com/calendar/r';return `<a class="gcal sent ${cls}" href="${esc(l)}" target="_blank" rel="noopener" title="${e.origen==='google'?'Vino de tu Google Calendar':'Está en tu Google Calendar'}">${e.origen==='google'?'De Calendar':'En Calendar ✓'}</a>`}
+  if(e.calPend&&e.calError)return `<button type="button" class="gcal ${cls}" data-act="calRetry" data-id="${esc(e.id)}">No pasó a Calendar: reintentar</button>`;
+  if(e.calPend)return `<span class="gcal sent ${cls}">Pasando a Calendar…</span>`;
+  return `<button type="button" class="gcal ${cls}" data-act="calPush" data-id="${esc(e.id)}">${txtNo}</button>`}
  if(calApi()){if(e.calId){const l=okCalLink(e.calLink)?e.calLink:'https://calendar.google.com/calendar/r';return `<a class="gcal sent ${cls}" href="${esc(l)}" target="_blank" rel="noopener">En Calendar ✓</a>`}
   return `<button type="button" class="gcal ${cls}" data-act="calSend" data-id="${esc(e.id)}" ${calBusy[e.id]?'disabled':''}>${calBusy[e.id]?'Agendando…':txtNo}</button>`}
  return `<a class="gcal ${cls} ${e.enviado?'sent':''}" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener" data-act="gcal" data-id="${esc(e.id)}">${e.enviado?txtSiLink:txtNo}</a>`}
@@ -370,7 +416,7 @@ function objTag(t){const o=objById(t.obj);return o?`<span class="tag ob" title="
 function tareaTxt(t){return `<button type="button" class="grow tlink" data-act="tEdit" data-id="${esc(t.id)}" aria-label="Cambiar o mover: ${esc(t.texto)}">${esc(t.texto)}</button>`}
 function tareaLi(t,star){const f=star===true&&!t.hecha,on=t.foco===todayS();
  return `<li class="${t.hecha?'done':''}${f&&on?' foco':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(t.id)}" ${t.hecha?'checked':''} aria-label="Marcar hecha">${tareaTxt(t)}${objTag(t)}${t.fecha&&t.fecha!==todayS()?`<span class="tag">${esc(fechaCorta(t.fecha))}</span>`:''}${avisoTag(t)}${f?`<button type="button" class="x star" data-act="tFoco" data-id="${esc(t.id)}" aria-pressed="${on}" aria-label="${on?'Sacar del foco de hoy':'Marcar como foco de hoy'}">${on?'★':'☆'}</button>`:''}<button class="x" data-act="del" data-c="tareas" data-id="${esc(t.id)}" aria-label="Borrar">✕</button></li>`}
-function eventoLi(e){const sent=e.enviado;return `<li><span class="grow"><strong>${esc(e.titulo)}</strong><br><span class="muted">${esc(fechaCorta(e.fecha))}${e.desde?' · '+esc(e.desde)+(e.hasta?'–'+esc(e.hasta):''):''}${e.lugar?' · '+esc(e.lugar):''}${e.invitados&&e.invitados.length?' · '+e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''}</span></span>${avisoTag(e)}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar">✕</button></li>`}
+function eventoLi(e){const sent=e.enviado;return `<li><span class="grow"><strong>${esc(e.titulo)}</strong><br><span class="muted">${esc(fechaCorta(e.fecha))}${e.hastaFecha?' al '+esc(fechaCorta(e.hastaFecha)):''}${e.desde?' · '+esc(e.desde)+(e.hasta?'–'+esc(e.hasta):''):''}${e.lugar?' · '+esc(e.lugar):''}${e.invitados&&e.invitados.length?' · '+e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''}</span></span>${avisoTag(e)}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar">✕</button></li>`}
 function sumMes(list,y,m){let i=0,g=0;list.forEach(x=>{const d=parse(x.fecha||todayS());if(d.getFullYear()===y&&d.getMonth()===m){x.tipo==='ingreso'?i+=+x.monto:g+=+x.monto}});return{i,g}}
 
 function renderHoy(){const d=new Date();
@@ -552,6 +598,15 @@ function renderMeses(){const keys=monthKeys();const now=new Date();const curK=no
   return `<div class="wk"><span class="n">sem<br>${n}</span><p><strong>${PREG[(n-1)%PREG.length]}</strong> <span class="muted">${w.getDate()} ${MESES[w.getMonth()].slice(0,3)} – ${e.getDate()} ${MESES[e.getMonth()].slice(0,3)}</span></p><p class="tp">Tip: ${TIPS[(n-1)%TIPS.length]}</p></div>`}).join('')}
 
 function renderCal(){const el=$('#calTxt');if(!el)return;
+ const sh=(id,on)=>{const b=$(id);if(b)b.style.display=on?'inline-flex':'none'};
+ if(calSync()){$('#calCon').textContent=gcal.estado==='reconectar'?'Volver a conectar Google Calendar':'Conectar Google Calendar';
+  if(!gcal.cargado){el.textContent='Revisando la conexión con Google Calendar…';['#calCon','#calNow','#calOff'].forEach(x=>sh(x,false));return}
+  if(gcal.falta){el.textContent='La conexión con Google Calendar todavía no está instalada en Supabase. Mientras, “Pasar a Calendar” abre Calendar con el evento cargado.';['#calCon','#calNow','#calOff'].forEach(x=>sh(x,false));return}
+  if(!gcal.conectado){el.textContent='Conectá tu Google Calendar una vez y queda unido: lo que cargás acá aparece en Calendar, y lo que cambiás en Calendar aparece acá.';sh('#calCon',true);sh('#calNow',false);sh('#calOff',false);return}
+  if(gcal.estado==='reconectar'){el.textContent='Google pidió volver a dar permiso'+(gcal.email?' para '+gcal.email:'')+'. Hasta que lo conectes de nuevo, los cambios no pasan.';sh('#calCon',true);sh('#calNow',false);sh('#calOff',true);return}
+  el.textContent='Unida a tu Google Calendar'+(gcal.email?' ('+gcal.email+')':'')+'. Los cambios pasan solos en las dos direcciones.'+(gcal.ultimo?' Última revisión: '+hace(gcal.ultimo)+'.':'');
+  sh('#calCon',false);sh('#calNow',true);sh('#calOff',true);return}
+ sh('#calNow',false);sh('#calOff',false);
  if(!calApi()){el.textContent=mode==='db'?'Los eventos se abren en Google Calendar con todo cargado y los guardás ahí.':'En modo prueba los eventos se abren en Google Calendar con un link.';$('#calCon').style.display='none';return}
  const t=calTokGet();el.textContent=t?'Google Calendar está conectado. Los eventos se agendan directo y Calendar manda las invitaciones.':'Google Calendar se conecta la primera vez que pasás un evento. Google pide volver a confirmar más o menos cada hora de uso.';
  $('#calCon').style.display=t?'none':'inline-flex'}
@@ -577,8 +632,10 @@ document.addEventListener('submit',async ev=>{const f=ev.target;const k=f.datase
    if(bad.length){toast('Revisá este mail: '+bad[0]);return}
    if(v.desde&&v.hasta&&v.hasta<=v.desde){toast('La hora de fin tiene que ser después del inicio');return}
    const av=avisosOk()?avisoEvento(dia,v.desde,v.avisoAntes):null;if(av!==null&&av<=Date.now()){toast('El momento del aviso ya pasó: elegí otro o sacá el aviso');return}
-   const id=newId();const eo={id,titulo:texto,fecha:dia,desde:v.desde||'',hasta:v.hasta||'',lugar:(v.lugar||'').trim(),invitados:inv,notas:(v.notas||'').trim(),enviado:false};if(av!==null)eo.aviso=av;await add('eventos',eo);
-   aRec=id;['texto','desde','hasta','lugar','invitados','notas','avisoAntes'].forEach(n=>f.elements[n].value='');renderAgenda();if(av!==null&&!pushSub)avisoGuardado();else toast(calApi()?'Evento guardado. Tocá “Pasar a Calendar” para agendarlo.':'Evento guardado. Pasalo a Calendar para agendarlo.')}}
+   const id=newId();const eo={id,titulo:texto,fecha:dia,desde:v.desde||'',hasta:v.hasta||'',lugar:(v.lugar||'').trim(),invitados:inv,notas:(v.notas||'').trim(),enviado:false};if(av!==null)eo.aviso=av;
+   const sync=calOn();if(sync){eo.calPend=true;eo.invitar=inv.length?confirm('¿Google Calendar les manda la invitación a: '+inv.join(', ')+'? Si tocás Cancelar, el evento se agenda igual, sin invitarlos.'):false}
+   await add('eventos',eo);if(sync)gcalSync();
+   aRec=id;['texto','desde','hasta','lugar','invitados','notas','avisoAntes'].forEach(n=>f.elements[n].value='');renderAgenda();if(av!==null&&!pushSub)avisoGuardado();else toast(sync?'Evento guardado. Ya pasa a tu Google Calendar.':calApi()?'Evento guardado. Tocá “Pasar a Calendar” para agendarlo.':'Evento guardado. Pasalo a Calendar para agendarlo.')}}
  else if(k==='dia'||k==='prio'){const inp=f.elements.texto;const texto=(inp.value||'').trim();if(!texto)return;inp.value='';
   const o=k==='dia'?{texto,hecha:false,fecha:f.dataset.d}:{texto,hecha:false,fecha:'',semana:f.dataset.w};await add('tareas',o)}
  else if(k==='rapida'){const texto=(v.texto||'').trim();if(!texto)return;let fecha='';
@@ -611,11 +668,19 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  if(a==='tToggle'){const h=b.checked;patch('tareas',b.dataset.id,{hecha:h,hechaEl:h?todayS():''})}
  else if(a==='del'){if(b.dataset.c==='objetivos'&&!confirm('¿Borro este objetivo? Las tareas unidas a él quedan en tu agenda.'))return;
   if(b.dataset.c==='habitos'&&!confirm('¿Borro este hábito y todo lo que marcaste?'))return;
+  if(b.dataset.c==='eventos'&&calOn()){const e=S.eventos.find(x=>x.id===b.dataset.id);
+   if(e&&(e.calId||e.calPend)){
+    if(!confirm(e.ajeno?'Lo saco de tu agenda y de tu Google Calendar. Es una invitación de otra persona: el evento sigue existiendo para los demás. ¿Sigo?':e.invitar&&e.invitados&&e.invitados.length?'Lo borro de tu agenda y de tu Google Calendar, y Calendar les avisa a los invitados que se canceló. ¿Lo borro?':'Lo borro de tu agenda y de tu Google Calendar. ¿Lo borro?'))return;
+    patch('eventos',e.id,{borrado:true,calPend:true});gcalSync(300);toast('Borrado. También sale de Calendar.');return}}
   if(b.dataset.c==='eventos'){const e=S.eventos.find(x=>x.id===b.dataset.id);if(e&&e.calId&&!confirm('Lo borro de tu agenda. En Google Calendar sigue estando: si hace falta cancelarlo, hacelo desde Calendar. ¿Lo borro?'))return}del(b.dataset.c,b.dataset.id);if(b.dataset.c==='comida')delFoto('comida-'+b.dataset.id,true)}
  else if(a==='foto'){fotoKey=b.dataset.k;fIn.click()}
  else if(a==='fotoDel'){delFoto(b.dataset.k)}
  else if(a==='calSend'){calSend(b.dataset.id)}
- else if(a==='calCon'){calConnect()}
+ else if(a==='calCon'){if(calSync())gcalConnect();else calConnect()}
+ else if(a==='calPush'){calPush(b.dataset.id)}
+ else if(a==='calRetry'){patch('eventos',b.dataset.id,{calError:false});gcalSync(300)}
+ else if(a==='calNow'){gcalSync(0);toast('Reviso tu Google Calendar…')}
+ else if(a==='calOff'){gcalOff()}
  else if(a==='logout'){if(confirm(db&&db.pending()?'Hay cambios que todavía no se subieron y se van a perder. ¿Salir igual?':'¿Salir de tu cuenta en este dispositivo?')){calTokClear();try{localStorage.removeItem('agenda-cache-'+uid);localStorage.removeItem('agenda-outbox-'+uid)}catch(e){}(pushSub?avOff(true):Promise.resolve()).finally(()=>sb.auth.signOut())}}
  else if(a==='gcal'){const e=S.eventos.find(x=>x.id===b.dataset.id);if(e&&!e.enviado)patch('eventos',e.id,{enviado:true})}
  else if(a==='agSel'){const d=b.dataset.d;if(esCel()||agSel)agSelect(d);else{const i=$(`#agBody .dc[data-d="${d}"] input`);if(i)i.focus()}}

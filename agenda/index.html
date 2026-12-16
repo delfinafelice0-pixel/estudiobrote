@@ -635,7 +635,7 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
     <p id="privTxt"></p>
     <span class="ht s">Google Calendar</span>
     <p id="calTxt"></p>
-    <button class="ghost" id="calCon" data-act="calCon" style="justify-self:start;display:none">Conectar Google Calendar</button>
+    <div class="row" style="gap:8px"><button type="button" class="ghost" id="calCon" data-act="calCon" style="flex:none;display:none">Conectar Google Calendar</button><button type="button" class="ghost" id="calNow" data-act="calNow" style="flex:none;display:none">Traer cambios ahora</button><button type="button" class="x" id="calOff" data-act="calOff" style="flex:none;display:none">Desconectar Calendar</button></div>
     <div id="avBox" hidden>
      <span class="ht s">Avisos en este dispositivo</span>
      <p id="avTxt"></p>
