@@ -258,8 +258,8 @@ ol.cons{margin:0;padding-left:22px;display:grid;gap:6px}
 [hidden]{display:none!important}
 .fab{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));z-index:7;width:60px;height:60px;min-height:60px;padding:0;border-radius:50%;font-size:34px;font-weight:500;line-height:1;background:var(--ink);color:var(--cream);box-shadow:0 2px 0 rgba(0,0,0,.25),0 10px 24px rgba(0,0,0,.22)}
 .fab:active{transform:scale(.96)}
-#qDlg{color-scheme:light;color:var(--ink);background:var(--pink);border:1.5px solid var(--ink);border-radius:18px;padding:20px;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
-#qDlg::backdrop{background:rgba(31,28,28,.42)}
+#qDlg,#tDlg{color-scheme:light;color:var(--ink);background:var(--pink);border:1.5px solid var(--ink);border-radius:18px;padding:20px;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#qDlg::backdrop,#tDlg::backdrop{background:rgba(31,28,28,.42)}
 .qform{display:grid;gap:14px}
 .qform input[name=texto]{font-size:18px}
 .avx{display:none!important}
@@ -268,6 +268,36 @@ html.avisos label.avx{display:grid!important}
 .addform.ev .tx{display:none}
 .tag.av{background:var(--cream);border:1.2px solid var(--ink)}
 #avBox{display:grid;gap:10px}
+/* metas, foco del día y hábitos */
+button.tlink{display:block;background:none;color:inherit;border:0;border-radius:4px;padding:2px 0;min-height:0;font:inherit;font-weight:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+button.tlink:hover{text-decoration:underline dotted;text-underline-offset:3px}
+li.done button.tlink{text-decoration:line-through;color:var(--soft)}
+.tag.ob{background:var(--oliveL);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.star{color:var(--orange);font-size:22px;padding:0 6px}
+button.star[aria-pressed=true]{color:var(--orange)}
+ul.list li.foco{background:linear-gradient(90deg,rgba(246,193,147,.45),rgba(246,193,147,0));border-radius:8px;padding-left:8px}
+button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
+.qbox.foco{background:var(--oliveL);gap:8px}
+.qbox.foco .v{font-size:30px}
+.olist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.olist li{display:flex;gap:8px;align-items:baseline;justify-content:space-between;font-weight:600;line-height:1.3}
+.olist li::before{content:"✦";color:var(--ink);flex:none}
+.olist li span:first-child{flex:1}
+.objs{display:grid;gap:12px}
+.obj,.hab{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.obj.on{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.obj.hecho{opacity:.8}
+.obj p{margin:0}
+.oh{display:grid;gap:4px}.oh b{font-size:18px;line-height:1.25}
+.prog{height:10px;border-radius:999px;background:var(--blush);border:1.2px solid var(--ink);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--olive)}
+.hh{display:flex;align-items:center;gap:8px}.hh b{flex:1;font-size:17px}
+.hdots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.hd{min-height:42px;min-width:0;padding:0;border-radius:10px;background:var(--cream);color:var(--ink);border:1.5px solid var(--ink);font-size:13px;font-weight:700}
+.hd[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+.hd.hoy{box-shadow:0 0 0 2px var(--orange)}
+.hd:disabled{opacity:.35;cursor:default}
+.swk-rev{grid-column:1/-1;background:var(--blush);border-radius:12px;padding:14px}
 /* celular */
 @media(max-width:760px){
  .bar{padding:8px 12px;gap:8px;justify-content:space-between}
@@ -279,6 +309,7 @@ html.avisos label.avx{display:grid!important}
  nav a::before{content:"";width:24px;height:24px;background:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
  nav a[href="#hoy"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E")}
  nav a[href="#agenda"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+ nav a[href="#metas"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4M5 4h11l-2 4 2 4H5'/%3E%3C/svg%3E")}
  nav a[href="#comida"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h18a9 9 0 0 1-18 0z'/%3E%3Cpath d='M8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h18a9 9 0 0 1-18 0z'/%3E%3Cpath d='M8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4'/%3E%3C/svg%3E")}
  nav a[href="#plata"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2'/%3E%3C/svg%3E")}
  nav a[href="#meses"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E")}
@@ -331,7 +362,8 @@ html.avisos label.avx{display:grid!important}
  .sd ul.list{padding:2px 12px}
  .sd .dadd input{font-size:16px}
  .fab{right:max(14px,env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:56px}
- #qDlg{width:100%;max-width:none;margin:auto 0 0;border-radius:18px 18px 0 0;border-width:1.5px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+ nav a{font-size:11px}
+ #qDlg,#tDlg{width:100%;max-width:none;margin:auto 0 0;border-radius:18px 18px 0 0;border-width:1.5px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 }
 @media(max-width:480px){
  .big{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -371,7 +403,7 @@ html.avisos label.avx{display:grid!important}
  <div class="bar">
   <span class="logo">Mi agenda</span>
   <nav id="nav">
-   <a href="#hoy">Hoy</a><a href="#agenda">Agenda</a><a href="#comida">Comida</a><a href="#plata">Plata</a><a href="#meses">Meses</a><a href="#ajustes">Ajustes</a>
+   <a href="#hoy">Hoy</a><a href="#agenda">Agenda</a><a href="#metas">Metas</a><a href="#comida">Comida</a><a href="#plata">Plata</a><a href="#meses">Meses</a><a href="#ajustes">Ajustes</a>
   </nav>
   <a class="panelbtn" id="panelTop" href="#ajustes">Mi panel ↗</a>
  </div>
@@ -386,6 +418,8 @@ html.avisos label.avx{display:grid!important}
    <div class="page l">
     <span class="ht s" id="hoyDia"></span>
     <div style="display:flex;align-items:end;gap:14px;flex-wrap:wrap"><span class="dnum" id="hoyNum"></span><span class="ht" id="hoyMes" style="padding-bottom:10px"></span></div>
+    <div class="qbox foco" id="hoyFoco"></div>
+    <div id="hoyHabBox" hidden style="display:grid;gap:6px"><span class="ht s">Hábitos de hoy</span><ul class="list" id="hoyHab"></ul></div>
     <div class="qbox"><span class="tag o" id="hoyWk"></span><span class="v" id="hoyQ"></span></div>
     <div class="qbox" style="background:var(--blush)"><span class="tag">Tip creativo de la semana</span><span class="v" style="font-size:21px" id="hoyT"></span></div>
     <span class="ht s" style="margin-top:6px">Foto del día</span>
@@ -395,6 +429,7 @@ html.avisos label.avx{display:grid!important}
     <div class="strip"></div>
     <span class="ht">Para hoy</span>
     <form class="row" data-form="tareaHoy"><input name="texto" placeholder="Anotá una tarea" required aria-label="Nueva tarea"><button>Sumar</button></form>
+    <p class="note" id="hoyFocoTip"></p>
     <ul class="list" id="hoyTareas"></ul>
     <span class="ht s">Lo que viene</span>
     <ul class="list" id="hoyEventos"></ul>
@@ -430,11 +465,56 @@ html.avisos label.avx{display:grid!important}
   </details>
   <div class="page solo agpend" id="aPendBox" hidden>
    <span class="ht s">Pendientes</span>
-   <p class="note">Tareas sin día y las que quedaron de semanas anteriores.</p>
+   <p class="note">Tareas sin día y las que quedaron de semanas anteriores. Tocá una para ponerle día.</p>
    <ul class="list" id="aPend"></ul>
+   <button type="button" class="ghost sm" id="aPendHoy" data-act="pasarAtr" style="justify-self:start" hidden>Pasar lo atrasado a hoy</button>
   </div>
   <div id="agBody"></div>
   <button type="button" class="ghost" id="agMasBtn" data-act="agMas" style="justify-self:center">Ver más días</button>
+ </section>
+
+ <!-- METAS -->
+ <section class="view" id="v-metas">
+  <div class="spread">
+   <div class="page l">
+    <h2 class="ht">Mis metas</h2>
+    <p class="ed">Una palabra para el año y pocos objetivos a la vez. Lo que anotás en la agenda lo podés unir a un objetivo, así ves cuánto avanzaste. Los que tengas en foco te esperan cada día en Hoy.</p>
+    <form class="row" data-form="palabra"><label style="flex:1 1 200px">Mi palabra del año<input name="palabra" id="mPalabra" maxlength="40" placeholder="Ej: constancia" autocomplete="off"></label><button>Guardar</button></form>
+    <span class="ht s">Sumar un objetivo</span>
+    <form data-form="objetivo" style="display:grid;gap:10px">
+     <label>Qué quiero lograr<input name="texto" required maxlength="120" placeholder="Ej: publicar contenido todas las semanas" autocomplete="off"></label>
+     <label>Área<select name="area"><option value="">Sin área</option><option>Trabajo</option><option>Mi negocio</option><option>Marca personal</option><option>Proyectos</option><option>Bienestar</option><option>Personal</option></select></label>
+     <label>Por qué me importa (opcional)<input name="porque" maxlength="200" placeholder="Lo que te va a hacer seguir cuando cueste" autocomplete="off"></label>
+     <button>Sumar objetivo</button>
+    </form>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="ht">En foco</span>
+    <p class="note">Hasta tres a la vez. Con “+ Tarea” anotás el próximo paso y queda unido al objetivo.</p>
+    <div class="objs" id="mFoco"></div>
+    <span class="ht s">Otros objetivos</span>
+    <div class="objs" id="mOtros"></div>
+    <details class="agmas" id="mLogBox" hidden><summary class="ht s">Logrados (<span id="mLogN">0</span>)</summary><div class="objs" id="mLog" style="margin-top:12px"></div></details>
+   </div>
+  </div>
+  <div class="spread">
+   <div class="page l">
+    <h2 class="ht">Hábitos</h2>
+    <p class="ed">Cosas chiquitas que se repiten y te acercan a tus objetivos. Elegí cuántas veces por semana: no hace falta que sea todos los días. Se marcan en Hoy o acá.</p>
+    <form data-form="habito" style="display:grid;gap:10px">
+     <label>Hábito<input name="nombre" required maxlength="80" placeholder="Ej: grabar un video, caminar 30 minutos" autocomplete="off"></label>
+     <div class="row"><label>Veces por semana<select name="meta"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+      <label>Objetivo (opcional)<select name="obj" id="hObj"></select></label></div>
+     <button>Sumar hábito</button>
+    </form>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="ht">Esta semana</span>
+    <div class="objs" id="mHab"></div>
+   </div>
+  </div>
  </section>
 
  <!-- COMIDA -->
@@ -574,7 +654,19 @@ html.avisos label.avx{display:grid!important}
   <input name="texto" id="qTexto" required placeholder="Qué tenés que hacer" aria-label="Qué tenés que hacer" autocomplete="off" enterkeyhint="done">
   <div class="seg" id="qDia" role="group" aria-label="Cuándo"><button type="button" data-d="hoy" aria-pressed="true">Hoy</button><button type="button" data-d="manana" aria-pressed="false">Mañana</button><button type="button" data-d="" aria-pressed="false">Sin día</button></div>
   <label class="avx">Avisarme a las (opcional)<input type="time" name="avisoHora"></label>
+  <label id="qObjL" hidden>Objetivo (opcional)<select name="obj" id="qObj"></select></label>
   <button>Anotar</button>
+ </form>
+</dialog>
+<dialog id="tDlg" aria-labelledby="tT">
+ <form class="qform" data-form="editar">
+  <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="ht" id="tT" style="flex:1 1 auto">Cambiar tarea</span><button type="button" class="x" data-act="tClose" aria-label="Cerrar" style="flex:none">✕</button></div>
+  <input name="texto" id="tTexto" required aria-label="Qué" autocomplete="off" enterkeyhint="done">
+  <div class="seg" id="tDia" role="group" aria-label="Pasar a"><button type="button" data-d="hoy" aria-pressed="false">Hoy</button><button type="button" data-d="manana" aria-pressed="false">Mañana</button><button type="button" data-d="lunes" aria-pressed="false">Próx. lunes</button><button type="button" data-d="" aria-pressed="false">Sin día</button></div>
+  <label>O elegí la fecha<input type="date" name="fecha" id="tFecha"></label>
+  <p class="note" id="tNota" style="color:var(--ink)"></p>
+  <label>Objetivo (opcional)<select name="obj" id="tObj"></select></label>
+  <div class="row" style="gap:8px"><button>Guardar</button><button type="button" class="ghost" data-act="tBorrar">Borrar</button></div>
  </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
