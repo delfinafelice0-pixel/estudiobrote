@@ -505,6 +505,46 @@ function renderAgenda(){wM=monday(new Date());const ds=weekDays(),mon=ymd(wM),t=
  const r=aRec&&S.eventos.find(e=>e.id===aRec);
  $('#aRecien').innerHTML=r?calBtn(r,'','Pasar “'+esc(r.titulo)+'” a Calendar','Abierto en Calendar'):''}
 
+/* ---------- comida: casera, cómo me sentí, repetir, plan de la semana y lista de compras ----------
+   El plan y la lista de cada semana se guardan en semanas, con la clave 'comida-' y el lunes (ej. comida-2026-12-14). */
+const SENTIR=['Con energía','Bien','Con pesadez','Con hambre todavía'];
+const PLAN_M=['Almuerzo','Cena'];
+let cSentir='';
+const planKey=d=>'comida-'+ymd(monday(d));
+const planDe=d=>S.semanas[planKey(d)]||{};
+function setPlan(d,p){const k=planKey(d);setSem(k,{...(S.semanas[k]||{}),...p})}
+function caserasSemana(d){const ds=semDias(d);const l=S.comida.filter(c=>ds.includes(c.fecha));return{c:l.filter(c=>c.casera).length,t:l.length}}
+function frecuentes(){const lim=new Date();lim.setDate(lim.getDate()-60);const desde=ymd(lim);const m={};
+ S.comida.filter(c=>c.fecha>=desde&&c.que).forEach(c=>{const k=c.que.trim().toLowerCase();if(!m[k])m[k]={que:c.que.trim(),n:0,casera:0,momento:c.momento};m[k].n++;if(c.casera)m[k].casera++});
+ return Object.values(m).filter(x=>x.n>1).sort((a,b)=>b.n-a.n).slice(0,6)}
+function renderComidaExtra(f){const d=parse(f);
+ const cs=caserasSemana(d);$('#cCaseras').innerHTML=cs.t?`<small>Esta semana</small><strong>${cs.c} de ${cs.t} comidas caseras</strong>`:`<small>Esta semana</small><strong>Todavía nada anotado</strong>`;
+ $$('#cSentir button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===cSentir));
+ const fr=frecuentes();$('#cRepBox').style.display=fr.length?'grid':'none';
+ $('#cRep').innerHTML=fr.map((x,i)=>`<button type="button" data-act="cRep" data-i="${i}" aria-pressed="false">${esc(corto(x.que,28))}</button>`).join('');
+ // plan
+ const p=planDe(d),plan=p.plan||{},ds=semDias(d),hoy=todayS();
+ const lun=parse(ds[0]),dom=parse(ds[6]);$('#cPlanT').textContent='Plan de la semana del '+lun.getDate()+(lun.getMonth()!==dom.getMonth()?' de '+MESES[lun.getMonth()]:'')+' al '+dom.getDate()+' de '+MESES[dom.getMonth()];
+ const tb=$('#cPlan');if(tb.dataset.k!==planKey(d)){tb.dataset.k=planKey(d);
+  tb.innerHTML=ds.map(x=>{const dd=parse(x);return `<div class="cplan-d${x===hoy?' hoy':''}"><b>${DIAS[dd.getDay()].slice(0,3)} ${dd.getDate()}</b>${PLAN_M.map(m=>`<input data-plan="${x}|${m}" placeholder="${m}" maxlength="80" aria-label="${m} del ${DIAS[dd.getDay()]} ${dd.getDate()}">`).join('')}</div>`}).join('')}
+ tb.querySelectorAll('input[data-plan]').forEach(i=>{if(document.activeElement===i)return;const [x,m]=i.dataset.plan.split('|');const v=(plan[x]||{})[m]||'';if(i.value!==v)i.value=v});
+ // compras
+ const cm=p.compras||[];$('#cCompras').innerHTML=cm.length?cm.map((x,i)=>`<li><input type="checkbox" class="chk" data-act="cCompra" data-i="${i}" ${x.h?'checked':''} aria-label="Ya lo compré: ${esc(x.t)}"><span class="grow" style="${x.h?'text-decoration:line-through;opacity:.55':''}">${esc(x.t)}</span><button type="button" class="x" data-act="cCompraDel" data-i="${i}" aria-label="Sacar ${esc(x.t)}">✕</button></li>`).join(''):'<li class="empty">La lista está vacía</li>';
+ $('#cComprasLimpiar').style.display=cm.some(x=>x.h)?'':'none'}
+document.addEventListener('click',ev=>{const b=ev.target.closest('#cSentir button,[data-act=cRep],[data-act=cCompra],[data-act=cCompraDel],#cComprasLimpiar');if(!b)return;
+ const f=$('#cFecha').value||todayS(),d=parse(f),fm=document.querySelector('[data-form=comida]');
+ if(b.closest('#cSentir')){cSentir=cSentir===b.dataset.s?'':b.dataset.s;renderComidaExtra(f);return}
+ const a=b.dataset.act;
+ if(a==='cRep'){const x=frecuentes()[+b.dataset.i];if(!x)return;fm.elements.que.value=x.que;fm.elements.casera.checked=x.casera*2>=x.n;fm.elements.que.focus();return}
+ const cm=[...(planDe(d).compras||[])];
+ if(a==='cCompra'){const i=+b.dataset.i;if(!cm[i])return;cm[i]={...cm[i],h:b.checked};setPlan(d,{compras:cm});renderComidaExtra(f)}
+ else if(a==='cCompraDel'){cm.splice(+b.dataset.i,1);setPlan(d,{compras:cm});renderComidaExtra(f)}
+ else if(b.id==='cComprasLimpiar'){setPlan(d,{compras:cm.filter(x=>!x.h)});renderComidaExtra(f)}});
+document.addEventListener('input',ev=>{const i=ev.target;if(!i.matches||!i.matches('input[data-plan]'))return;const f=$('#cFecha').value||todayS(),d=parse(f);
+ const [x,m]=i.dataset.plan.split('|');const plan={...(planDe(d).plan||{})};plan[x]={...(plan[x]||{}),[m]:i.value};setPlan(d,{plan})});
+document.addEventListener('submit',ev=>{const fm=ev.target;if(fm.dataset.form!=='compra')return;ev.preventDefault();ev.stopImmediatePropagation();
+ const f=$('#cFecha').value||todayS(),d=parse(f);const items=String(fm.elements.t.value||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(x=>({t:x.slice(0,80),h:false}));
+ if(!items.length)return;setPlan(d,{compras:[...(planDe(d).compras||[]),...items]});fm.elements.t.value='';renderComidaExtra(f)},true);
 function renderComida(){const f=$('#cFecha').value||todayS();const d=parse(f);
  $('#cTitle').textContent=DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()];
  const mon=monday(d);let h='';for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);const s=ymd(x);const n=S.comida.filter(c=>c.fecha===s).length;
@@ -512,7 +552,8 @@ function renderComida(){const f=$('#cFecha').value||todayS();const d=parse(f);
  $('#cWeek').innerHTML=h;
  const ord=['Desayuno','Almuerzo','Merienda','Cena','Colación'];
  const l=S.comida.filter(c=>c.fecha===f).sort((a,b)=>ord.indexOf(a.momento)-ord.indexOf(b.momento));
- $('#listComida').innerHTML=l.length?l.map(c=>`<li><span class="tag">${esc(c.momento)}</span><span class="grow">${esc(c.que)}${c.nota?`<br><span class="muted">${esc(c.nota)}</span>`:''}</span>${fotoMini('comida-'+c.id)}<button class="x" data-act="del" data-c="comida" data-id="${esc(c.id)}" aria-label="Borrar">✕</button></li>`).join(''):'<li class="empty">Nada anotado este día</li>'}
+ $('#listComida').innerHTML=l.length?l.map(c=>`<li><span class="tag">${esc(c.momento)}</span><span class="grow">${esc(c.que)}${c.casera?' <span class="tag o" style="font-size:11px;padding:1px 8px">casera</span>':''}${c.sentir||c.nota?`<br><span class="muted">${esc([c.sentir,c.nota].filter(Boolean).join(' · '))}</span>`:''}</span>${fotoMini('comida-'+c.id)}<button class="x" data-act="del" data-c="comida" data-id="${esc(c.id)}" aria-label="Borrar">✕</button></li>`).join(''):'<li class="empty">Nada anotado este día</li>';
+ renderComidaExtra(f)}
 
 let profCache={};
 function who(id){if(id===uid)return'Vos';const it=S.compartido.find(x=>x.autor===id&&x.autorNombre);return (it&&it.autorNombre)||'Otra persona'}
@@ -595,7 +636,8 @@ document.addEventListener('submit',async ev=>{const f=ev.target;const k=f.datase
  else if(k==='habito'){const nombre=(v.nombre||'').trim();if(!nombre)return;const meta=Math.min(7,Math.max(1,parseInt(v.meta,10)||7));
   await add('habitos',{nombre:nombre.slice(0,80),meta,obj:objById(v.obj)?v.obj:'',hechos:{}});f.reset();toast('Hábito sumado')}
  else if(k==='comida'){const id=newId();const file=f.elements.foto&&f.elements.foto.files&&f.elements.foto.files[0];
-  await add('comida',{id,fecha:v.fecha||todayS(),momento:v.momento,que:v.que.trim(),nota:(v.nota||'').trim()});f.elements.que.value='';f.elements.nota.value='';if(f.elements.foto)f.elements.foto.value='';
+  const co={id,fecha:v.fecha||todayS(),momento:v.momento,que:v.que.trim(),nota:(v.nota||'').trim()};if(v.casera)co.casera=true;if(SENTIR.includes(cSentir))co.sentir=cSentir;
+  await add('comida',co);f.elements.que.value='';f.elements.nota.value='';f.elements.casera.checked=false;cSentir='';if(f.elements.foto)f.elements.foto.value='';
   if(file)await fileToFoto(file,'comida-'+id);else toast('Anotado')}
  else if(k==='plata'){const monto=Math.abs(parseFloat(v.monto));if(!(monto>0)){toast('Poné un monto');return}
   const o={tipo:pTipo,monto,desc:v.desc.trim(),cat:v.cat,fecha:v.fecha||todayS()};

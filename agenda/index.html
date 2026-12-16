@@ -375,6 +375,12 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
  .book .box{margin:20px 14px 20px 44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.seg.chips button{min-height:36px;padding:4px 12px;font-size:14px;font-weight:500}
+.cplan{display:grid;gap:8px}
+.cplan-d{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px;align-items:center}
+.cplan-d b{font-size:14px}
+.cplan-d.hoy b{color:var(--olive)}
+.cplan-d input{min-height:38px;padding:6px 10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -526,8 +532,11 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
     <form data-form="comida" style="display:grid;gap:10px">
      <div class="row"><label>Día<input type="date" name="fecha" id="cFecha"></label>
       <label>Momento<select name="momento"><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Colación</option></select></label></div>
+     <div id="cRepBox" style="display:none;gap:6px"><span class="note">Repetir algo que comés seguido:</span><div class="seg chips" id="cRep"></div></div>
      <label>Qué comí<input name="que" required placeholder="Ej: tostadas con palta y un café"></label>
-     <label>Cómo me sentí (opcional)<input name="nota" placeholder="Con hambre, liviana, rico…"></label>
+     <label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" class="chk" name="casera"> La hice en casa</label>
+     <div style="display:grid;gap:6px"><span class="note" id="cSentirL">Cómo me sentí (opcional)</span><div class="seg chips" id="cSentir" role="group" aria-labelledby="cSentirL"><button type="button" data-s="Con energía" aria-pressed="false">Con energía</button><button type="button" data-s="Bien" aria-pressed="false">Bien</button><button type="button" data-s="Con pesadez" aria-pressed="false">Con pesadez</button><button type="button" data-s="Con hambre todavía" aria-pressed="false">Con hambre todavía</button></div></div>
+     <label>Una nota (opcional)<input name="nota" placeholder="Rico, con amigas, apurada…"></label>
      <label>Foto (opcional)<input type="file" name="foto" accept="image/*"></label>
      <button>Anotar</button>
     </form>
@@ -535,8 +544,23 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
    <div class="page r">
     <div class="strip"></div>
     <span class="ht" id="cTitle"></span>
+    <div class="qbox" id="cCaseras"></div>
     <div class="cal" id="cWeek"></div>
     <ul class="list" id="listComida"></ul>
+   </div>
+  </div>
+  <div class="spread">
+   <div class="page l">
+    <h2 class="ht" id="cPlanT">Plan de la semana</h2>
+    <p class="note">Lo que pensás comer. Se guarda solo mientras escribís, y cambia de semana con el día que elijas arriba.</p>
+    <div class="cplan" id="cPlan"></div>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <span class="ht">Lista de compras</span>
+    <form class="row" data-form="compra"><label>Qué hay que comprar<input name="t" placeholder="Ej: tomates, arroz, yogur" maxlength="400"></label><button style="flex:none">Sumar</button></form>
+    <ul class="list" id="cCompras"></ul>
+    <button type="button" class="ghost sm" id="cComprasLimpiar" style="display:none;justify-self:start">Sacar lo que ya compré</button>
    </div>
   </div>
  </section>
