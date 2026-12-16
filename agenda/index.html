@@ -548,10 +548,13 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
     <div class="row" style="align-items:center"><button class="ghost" data-act="pPrev" style="flex:none" aria-label="Mes anterior">‹</button><h2 class="ht" id="pMes" style="flex:1;text-align:center"></h2><button class="ghost" data-act="pNext" style="flex:none" aria-label="Mes siguiente">›</button></div>
     <div class="big" id="pTot"></div>
     <form data-form="plata" style="display:grid;gap:10px">
-     <div class="seg" id="pTipo"><button type="button" data-t="gasto" aria-pressed="true">Gasto</button><button type="button" data-t="ingreso" aria-pressed="false">Ingreso</button></div>
-     <div class="row"><label>Monto ($)<input name="monto" type="number" inputmode="decimal" min="0" step="0.01" required></label><label>Día<input type="date" name="fecha" id="pFecha"></label></div>
+     <div class="seg" id="pTipo"><button type="button" data-t="gasto" aria-pressed="true">Gasto</button><button type="button" data-t="ingreso" aria-pressed="false">Ingreso</button><button type="button" data-t="ahorro" aria-pressed="false">Ahorro</button></div>
+     <div class="row"><label id="pMontoL">Monto ($)<input name="monto" type="number" inputmode="decimal" min="0" step="0.01" required></label><label>Día<input type="date" name="fecha" id="pFecha"></label></div>
+     <div class="row"><label>De dónde<select name="billetera"><option value="pesos">Pesos</option><option value="usdEf">Dólares en efectivo</option><option value="usdCta">Dólares en cuenta</option></select></label>
+      <label id="pCuotasL">Pago<select name="cuotas"><option value="1">En un pago</option><option value="2">2 cuotas</option><option value="3">3 cuotas</option><option value="6">6 cuotas</option><option value="9">9 cuotas</option><option value="12">12 cuotas</option><option value="18">18 cuotas</option></select></label></div>
      <label>Detalle<input name="desc" required placeholder="Ej: materiales de librería"></label>
-     <label>Categoría<select name="cat" id="pCat"></select></label>
+     <label id="pCatL">Categoría<select name="cat" id="pCat"></select></label>
+     <label id="pObjL" style="display:none">Para qué objetivo (opcional)<select name="obj" id="pObj"></select></label>
      <label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink)" id="pShareLbl"><input type="checkbox" class="chk" name="compartir"> Compartir este gasto</label>
      <label id="pConL" style="display:none">Con quién (mails, separados con comas)<input name="con" type="text" inputmode="email" autocapitalize="off" placeholder="ana@ejemplo.com"></label>
      <button>Guardar</button>
@@ -560,7 +563,35 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
    <div class="page r">
     <div class="strip"></div>
     <span class="ht s">En qué se fue</span><div class="bars" id="pBars"></div>
+    <details class="agmas"><summary class="ht s">Topes del mes</summary>
+     <p class="note">Un máximo por categoría. La barra se pone naranja cerca del tope y roja si lo pasás.</p>
+     <form class="row" data-form="tope"><label>Categoría<select name="cat" id="pTopeCat"></select></label><label>Tope ($)<input name="monto" type="number" inputmode="decimal" min="0" step="1" placeholder="0 para sacarlo"></label><button style="flex:none">Guardar</button></form>
+     <ul class="list" id="pTopes"></ul>
+    </details>
     <span class="ht s">Movimientos</span><ul class="list" id="listPlata"></ul>
+   </div>
+  </div>
+  <div class="spread">
+   <div class="page l">
+    <h2 class="ht">Lo que tengo</h2>
+    <div class="big" id="pBill"></div>
+    <div class="qbox" id="pTotal"></div>
+    <span class="ht s">Dólar para pasar a pesos</span>
+    <div class="seg" id="pDolar" role="group" aria-label="Qué dólar usar"><button type="button" data-k="mep" aria-pressed="true">MEP</button><button type="button" data-k="blue" aria-pressed="false">Blue</button><button type="button" data-k="oficial" aria-pressed="false">Oficial</button></div>
+    <p class="note" id="pDolarNota"></p>
+    <details class="agmas"><summary class="ht s">Cuánto tengo hoy</summary>
+     <form data-form="saldos" style="display:grid;gap:10px;margin-top:10px">
+      <p class="note">Escribí lo que tenés ahora en cada lugar. Desde ahí, cada gasto e ingreso que anotes lo va sumando o restando.</p>
+      <div class="row"><label>Pesos ($)<input name="pesos" type="number" inputmode="decimal" step="0.01"></label><label>Dólares en efectivo (US$)<input name="usdEf" type="number" inputmode="decimal" step="0.01"></label><label>Dólares en cuenta (US$)<input name="usdCta" type="number" inputmode="decimal" step="0.01"></label></div>
+      <label>Dólar a mano, si no carga la cotización (opcional)<input name="dolarManual" type="number" inputmode="decimal" step="0.01" placeholder="Ej: 1450"></label>
+      <button>Guardar</button>
+     </form>
+    </details>
+   </div>
+   <div class="page r">
+    <div class="strip"></div>
+    <div id="pAhorroBox" style="display:none;gap:10px"><span class="ht">Ahorro con destino</span><p class="note">Lo que separaste con “Ahorro”. Si el objetivo tiene una meta en plata, ves cuánto falta.</p><div class="objs" id="pAhorro"></div></div>
+    <div id="pCuotasBox" style="display:none;gap:10px;margin-top:14px"><span class="ht s">Cuotas que vienen</span><p class="note">Lo que ya tenés comprometido en los próximos meses.</p><div class="bars" id="pCuotas"></div></div>
    </div>
   </div>
   <div class="page solo r" style="padding-left:30px">
