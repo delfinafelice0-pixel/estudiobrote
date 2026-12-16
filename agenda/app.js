@@ -244,7 +244,7 @@ let qD='hoy';
 const qDlg=$('#qDlg');
 function dlgOpen(d){if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}}
 function dlgClose(d){if(typeof d.close==='function'&&d.open)d.close();else d.removeAttribute('open')}
-function qOpen(objId){if(!qDlg)return;const f=qDlg.querySelector('form');f.reset();qD='hoy';qSeg();
+function qOpen(objId){if(!qDlg)return;const f=qDlg.querySelector('form');f.reset();qD='hoy';qSeg();if(typeof qKind==='function')qKind('tarea');
  const act=objActivos();$('#qObj').innerHTML=objOptions(objId||'');$('#qObj').value=objId||'';$('#qObjL').hidden=!act.length;
  dlgOpen(qDlg);$('#qTexto').focus()}
 function qSeg(){$$('#qDia button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===qD))}
@@ -561,7 +561,48 @@ function renderAjustes(){renderCal();renderAvisos();$('#logout').style.display=m
 function renderAll(){const n=nombre();$('#coverName').textContent=n?'de '+n:'de puño y letra';
  const pu=S.perfil.panelUrl;const pt=$('#panelTop');
  if(pu&&/^https:\/\//i.test(pu)){pt.href=pu;pt.target='_blank';pt.rel='noopener';pt.textContent=(S.perfil.panelNombre||'Mi panel')+' ↗';pt.classList.remove('vacio')}else{pt.href='#ajustes';pt.removeAttribute('target');pt.textContent='Sumar mi panel';pt.classList.add('vacio')}
- renderHoy();renderAgenda();renderMetas();renderComida();renderPlata();renderMeses();renderAjustes()}
+ renderHoy();renderHoyMas();renderAgenda();renderMetas();renderComida();renderPlata();renderMeses();renderAjustes()}
+
+/* ---------- hoy: todo junto (comidas, topes del mes y metas) y el + rápido para tarea, gasto o comida ----------
+   Usa lo que sumaron los cambios de Plata, Comida y Metas cuando están; si alguno no está, esa parte se adapta o no aparece. */
+const MOMS=['Desayuno','Almuerzo','Merienda','Cena','Colación'];
+const momentoAhora=()=>{const h=new Date().getHours();return h<11?'Desayuno':h<15?'Almuerzo':h<19?'Merienda':'Cena'};
+function gastoDelMes(x,y,m){if(/^usd/.test(x.billetera||'')||x.tipo!=='gasto')return 0;if(typeof enMes==='function')return enMes(x,y,m);const d=parse(x.fecha||todayS());return d.getFullYear()===y&&d.getMonth()===m?+x.monto||0:0}
+function renderHoyMas(){const box=$('#hoyMas');if(!box)return;const t=todayS(),d=new Date(),y=d.getFullYear(),m=d.getMonth();
+ const com=S.comida.filter(c=>c.fecha===t).sort((a,b)=>MOMS.indexOf(a.momento)-MOMS.indexOf(b.momento));
+ let h=`<div class="row" style="align-items:center"><span class="ht s" style="flex:1 1 auto">Comidas de hoy</span><button type="button" class="ghost sm" data-act="qComida" style="flex:none">+ Comida</button></div>`;
+ h+=`<ul class="list">${com.length?com.map(c=>`<li><span class="tag">${esc(c.momento)}</span><span class="grow">${esc(c.que)}${c.casera?' <span class="tag o" style="font-size:11px;padding:1px 8px">casera</span>':''}</span></li>`).join(''):'<li class="empty">Nada anotado todavía</li>'}</ul>`;
+ // topes del mes
+ const tp=(S.perfil.plata&&S.perfil.plata.topes)||{};const ks=Object.keys(tp).filter(k=>+tp[k]>0);
+ if(ks.length){const all=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const g={};
+  all.forEach(x=>{const v=gastoDelMes(x,y,m);if(v)g[x.cat||'Otros']=(g[x.cat||'Otros']||0)+v});
+  const rows=ks.map(k=>({k,v:g[k]||0,t:+tp[k]})).sort((a,b)=>b.v/b.t-a.v/a.t).slice(0,4);
+  h+=`<span class="ht s">Topes del mes</span><div class="bars">${rows.map(r=>{const p=r.v/r.t;return `<div class="r"><span>${esc(r.k)}</span><span class="t"><i style="width:${Math.min(100,p*100).toFixed(1)}%;${p>=1?'background:#c4452f':p>=.8?'background:var(--orange)':''}"></i></span><span class="amt">${money(r.v)}<small class="muted"> de ${money(r.t)}</small></span></div>`}).join('')}</div>`}
+ // metas con número
+ const ms=objActivos().filter(o=>+o.meta>0).sort((a,b)=>(b.foco?1:0)-(a.foco?1:0)).slice(0,4);
+ if(ms.length&&typeof numVal==='function'){h+=`<span class="ht s">Cómo van tus metas</span><div class="objs">${ms.map(o=>{const v=numVal(o),pct=Math.min(100,Math.round(v/+o.meta*100));
+  return `<div><p class="note" style="color:var(--ink);margin-bottom:4px"><b>${esc(corto(o.texto,40))}</b> · ${esc(numFmt(o,v))} de ${esc(numFmt(o,+o.meta))}</p><div class="prog" role="img" aria-label="${pct}%"><i style="width:${pct}%;background:var(--orange)"></i></div></div>`}).join('')}</div>`}
+ if(box._h!==h){box.innerHTML=h;box._h=h}}
+let qK='tarea';
+function qKind(k){qK=['tarea','gasto','comida'].includes(k)?k:'tarea';const f=qDlg.querySelector('form');
+ $$('#qKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===qK));
+ $('#qT').textContent=qK==='gasto'?'Anotar un gasto':qK==='comida'?'Anotar una comida':'Anotar rápido';
+ const ph=qK==='gasto'?'En qué gastaste':qK==='comida'?'Qué comiste':'Qué tenés que hacer';$('#qTexto').placeholder=ph;$('#qTexto').setAttribute('aria-label',ph);
+ $('#qDia').style.display=qK==='tarea'?'':'none';f.querySelector('.avx').style.display=qK==='tarea'?'':'none';
+ if(qK!=='tarea')$('#qObjL').hidden=true;else $('#qObjL').hidden=!objActivos().length;
+ $('#qGasto').style.display=qK==='gasto'?'':'none';$('#qComida').style.display=qK==='comida'?'':'none';
+ f.elements.qMonto.required=qK==='gasto';
+ if(qK==='gasto'&&!f.elements.qCat.options.length)f.elements.qCat.innerHTML=CATS_G.map(c=>`<option>${c}</option>`).join('');
+ if(qK==='comida')f.elements.qMomento.value=momentoAhora()}
+$('#qKind').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){qKind(b.dataset.k);$('#qTexto').focus()}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act=qComida]');if(!b)return;qOpen();qKind('comida')});
+document.addEventListener('submit',async ev=>{const f=ev.target;if(f.dataset.form!=='rapida'||qK==='tarea')return;ev.preventDefault();ev.stopImmediatePropagation();
+ const texto=String(f.elements.texto.value||'').trim();if(!texto)return;
+ if(qK==='gasto'){const monto=Math.abs(parseFloat(f.elements.qMonto.value));if(!(monto>0)){toast('Poné un monto');return}
+  const cat=CATS_G.includes(f.elements.qCat.value)?f.elements.qCat.value:'Otros';
+  await add('plata',{tipo:'gasto',monto,desc:texto.slice(0,120),cat,fecha:todayS()});qClose();toast('Gasto guardado')}
+ else{const o={fecha:todayS(),momento:MOMS.includes(f.elements.qMomento.value)?f.elements.qMomento.value:momentoAhora(),que:texto.slice(0,200),nota:''};if(f.elements.qCasera.checked)o.casera=true;
+  await add('comida',o);qClose();toast('Comida anotada')}},true);
 
 /* ---------- acciones ---------- */
 const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
