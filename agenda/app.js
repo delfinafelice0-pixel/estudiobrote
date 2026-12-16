@@ -371,70 +371,7 @@ function tareaTxt(t){return `<button type="button" class="grow tlink" data-act="
 function tareaLi(t,star){const f=star===true&&!t.hecha,on=t.foco===todayS();
  return `<li class="${t.hecha?'done':''}${f&&on?' foco':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(t.id)}" ${t.hecha?'checked':''} aria-label="Marcar hecha">${tareaTxt(t)}${objTag(t)}${t.fecha&&t.fecha!==todayS()?`<span class="tag">${esc(fechaCorta(t.fecha))}</span>`:''}${avisoTag(t)}${f?`<button type="button" class="x star" data-act="tFoco" data-id="${esc(t.id)}" aria-pressed="${on}" aria-label="${on?'Sacar del foco de hoy':'Marcar como foco de hoy'}">${on?'★':'☆'}</button>`:''}<button class="x" data-act="del" data-c="tareas" data-id="${esc(t.id)}" aria-label="Borrar">✕</button></li>`}
 function eventoLi(e){const sent=e.enviado;return `<li><span class="grow"><strong>${esc(e.titulo)}</strong><br><span class="muted">${esc(fechaCorta(e.fecha))}${e.desde?' · '+esc(e.desde)+(e.hasta?'–'+esc(e.hasta):''):''}${e.lugar?' · '+esc(e.lugar):''}${e.invitados&&e.invitados.length?' · '+e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''}</span></span>${avisoTag(e)}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar">✕</button></li>`}
-/* ---------- plata: billeteras, dólar, cuotas, topes y ahorro con destino ----------
-   Cada movimiento puede tener billetera ('pesos', 'usdEf', 'usdCta'), cuotas (n) y, si es ahorro, obj (un objetivo).
-   Lo que tenés hoy y los topes viven en perfil.plata. Todo en la tabla docs de siempre: no hace falta tocar Supabase. */
-const BILL={pesos:{n:'Pesos',usd:false},usdEf:{n:'Dólares en efectivo',usd:true},usdCta:{n:'Dólares en cuenta',usd:true}};
-const billDe=x=>BILL[x&&x.billetera]?x.billetera:'pesos';
-const esUSD=x=>BILL[billDe(x)].usd;
-const usd=n=>'US$ '+Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:2});
-const plataCfg=()=>S.perfil.plata||{};
-// cuánto pesa un movimiento en un mes: las compras en cuotas se reparten mes a mes
-function enMes(x,y,m){const d=parse(x.fecha||todayS());const n=Math.max(1,+x.cuotas||1);const k=(y-d.getFullYear())*12+(m-d.getMonth());return k>=0&&k<n?(+x.monto||0)/n:0}
-function sumMes(list,y,m){let i=0,g=0;list.forEach(x=>{if(esUSD(x)||x.tipo==='ahorro')return;const v=enMes(x,y,m);if(!v)return;x.tipo==='ingreso'?i+=v:g+=v});return{i,g}}
-let dolar=null;try{dolar=JSON.parse(localStorage.getItem('agenda-dolar')||'null')}catch(e){}
-let dolarPidiendo=false;
-async function dolarLoad(){if(dolarPidiendo||(dolar&&Date.now()-dolar.t<3*3600e3))return;dolarPidiendo=true;
- try{const r=await fetch('https://dolarapi.com/v1/dolares');if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;
-  const g=c=>{const x=j.find(d=>d&&d.casa===c);const v=x&&+x.venta;return v>0?v:null};
-  const n={t:Date.now(),mep:g('bolsa'),blue:g('blue'),oficial:g('oficial')};if(!n.mep&&!n.blue&&!n.oficial)return;
-  dolar=n;try{localStorage.setItem('agenda-dolar',JSON.stringify(dolar))}catch(e){}if(opened)renderPlata()}
- catch(e){}finally{dolarPidiendo=false}}
-const DOLAR={mep:'MEP',blue:'Blue',oficial:'Oficial'};
-const dolarK=()=>DOLAR[plataCfg().dolar]?plataCfg().dolar:'mep';
-const cotiz=()=>(dolar&&dolar[dolarK()])||(+plataCfg().dolarManual>0?+plataCfg().dolarManual:null);
-// lo que tenés en cada billetera: lo que anotaste en “Cuánto tengo hoy” más lo que pasó después
-function saldos(){const c=plataCfg(),base=c.saldo||{},desde=+c.saldoT||0,hoy=new Date(),out={};
- Object.keys(BILL).forEach(k=>out[k]=+base[k]||0);
- const mios=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));
- mios.forEach(x=>{if(x.tipo==='ahorro')return;const t=x.creado||parse(x.fecha||todayS()).getTime();if(t<=desde)return;const k=billDe(x);
-  if(x.tipo==='ingreso'){out[k]+=+x.monto||0;return}
-  const d=parse(x.fecha||todayS()),n=Math.max(1,+x.cuotas||1);const pas=(hoy.getFullYear()-d.getFullYear())*12+(hoy.getMonth()-d.getMonth())+1;
-  out[k]-=(+x.monto||0)*Math.max(0,Math.min(n,pas))/n});
- return out}
-function renderPlataExtra(){const box=$('#pBill');if(!box)return;dolarLoad();
- const sd=saldos(),cz=cotiz(),c=plataCfg(),hay=!!c.saldo;
- const tot=sd.pesos+(cz?(sd.usdEf+sd.usdCta)*cz:0);
- box.innerHTML=`<div><small>Pesos</small><strong>${money(sd.pesos)}</strong></div><div><small>Dólares en efectivo</small><strong>${usd(sd.usdEf)}</strong></div><div><small>Dólares en cuenta</small><strong>${usd(sd.usdCta)}</strong></div>`;
- $('#pTotal').innerHTML=hay?`<small>Todo junto, en pesos</small><strong>${money(tot)}</strong>${cz?'':'<span class="note">Falta la cotización del dólar: cargala abajo.</span>'}`:`<span class="note" style="color:var(--ink)">Anotá en “Cuánto tengo hoy” lo que tenés en cada billetera, y desde ahí la app lo va llevando sola.</span>`;
- $$('#pDolar button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',k===dolarK());b.textContent=DOLAR[k]+(dolar&&dolar[k]?' '+money(dolar[k]):'')});
- $('#pDolarNota').textContent=dolar&&dolar[dolarK()]?'Cotización de venta, actualizada '+new Date(dolar.t).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'No pude traer la cotización. Escribila a mano en “Cuánto tengo hoy”.';
- const fs=document.querySelector('[data-form=saldos]');if(fs&&!fs.contains(document.activeElement)){['pesos','usdEf','usdCta'].forEach(k=>fs.elements[k].value=c.saldo&&c.saldo[k]!=null?c.saldo[k]:'');fs.elements.dolarManual.value=c.dolarManual||''}
- // cuotas que vienen
- const cu=S.plata.filter(x=>x.tipo==='gasto'&&+x.cuotas>1&&!esUSD(x));const t0=new Date();t0.setDate(1);
- const meses=[...Array(6)].map((_,i)=>{const d=new Date(t0);d.setMonth(t0.getMonth()+i);return{l:MESES[d.getMonth()].slice(0,3),v:cu.reduce((a,x)=>a+enMes(x,d.getFullYear(),d.getMonth()),0)}});
- const mx=Math.max(1,...meses.map(x=>x.v));$('#pCuotasBox').style.display=cu.length?'grid':'none';
- $('#pCuotas').innerHTML=meses.map(x=>`<div class="r"><span>${x.l}</span><span class="t"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:var(--orange)"></i></span><span class="amt">${money(x.v)}</span></div>`).join('');
- // ahorro con destino
- const ah=S.plata.filter(x=>x.tipo==='ahorro');const gr={};
- ah.forEach(x=>{const k=objById(x.obj)?x.obj:'';(gr[k]=gr[k]||{u:0,p:0});if(esUSD(x))gr[k].u+=+x.monto||0;else gr[k].p+=+x.monto||0});
- $('#pAhorroBox').style.display=ah.length?'grid':'none';
- $('#pAhorro').innerHTML=Object.entries(gr).map(([k,v])=>{const o=objById(k);const meta=o&&+o.meta>0?+o.meta:0,enUSD=o&&o.unidad==='USD';
-  const val=enUSD?v.u+(cz?v.p/cz:0):v.p+(cz?v.u*cz:0);const pct=meta?Math.min(100,Math.round(val/meta*100)):0;
-  return `<div class="obj"><div class="oh"><b>${esc(o?o.texto:'Sin destino')}</b></div><p class="note" style="color:var(--ink)">${[v.u?usd(v.u):'',v.p?money(v.p):''].filter(Boolean).join(' y ')}${meta?' de '+(enUSD?usd(meta):money(meta)):''}</p>${meta?`<div class="prog" role="img" aria-label="${pct}%"><i style="width:${pct}%"></i></div>`:''}</div>`}).join('');
- // topes
- const tp=c.topes||{};$('#pTopes').innerHTML=Object.keys(tp).length?Object.entries(tp).map(([k,v])=>`<li><span class="grow">${esc(k)}</span><span class="amt">${money(v)}</span><button type="button" class="x" data-act="topeDel" data-k="${esc(k)}" aria-label="Sacar el tope de ${esc(k)}">✕</button></li>`).join(''):'<li class="empty">Sin topes todavía</li>';
- const tc=$('#pTopeCat');if(tc&&!tc.options.length)tc.innerHTML=CATS_G.map(x=>`<option>${x}</option>`).join('')}
-function setPlata(p){return setPerfil({...S.perfil,plata:{...plataCfg(),...p}})}
-document.addEventListener('click',ev=>{const b=ev.target.closest('#pDolar button,[data-act=topeDel]');if(!b)return;
- if(b.dataset.k&&b.closest('#pDolar')){setPlata({dolar:b.dataset.k});return}
- if(b.dataset.act==='topeDel'){const tp={...(plataCfg().topes||{})};delete tp[b.dataset.k];setPlata({topes:tp})}});
-document.addEventListener('submit',ev=>{const f=ev.target;const k=f.dataset.form;if(k!=='saldos'&&k!=='tope')return;ev.preventDefault();ev.stopImmediatePropagation();
- const num=v=>{v=String(v||'').replace(/\s/g,'');if(!v)return null;const n=parseFloat(v);return isFinite(n)?n:null};
- if(k==='saldos'){const saldo={};['pesos','usdEf','usdCta'].forEach(x=>saldo[x]=num(f.elements[x].value)||0);const dm=num(f.elements.dolarManual.value);
-  setPlata({saldo,saldoT:Date.now(),dolarManual:dm&&dm>0?dm:null});toast('Listo: desde ahora la app lleva tus saldos');f.closest('details').open=false}
- else{const m=num(f.elements.monto.value);const cat=f.elements.cat.value;if(!cat)return;const tp={...(plataCfg().topes||{})};
-  if(m&&m>0)tp[cat]=m;else delete tp[cat];setPlata({topes:tp});f.elements.monto.value='';toast(m>0?'Tope guardado':'Tope sacado')}},true);
+function sumMes(list,y,m){let i=0,g=0;list.forEach(x=>{const d=parse(x.fecha||todayS());if(d.getFullYear()===y&&d.getMonth()===m){x.tipo==='ingreso'?i+=+x.monto:g+=+x.monto}});return{i,g}}
 
 function renderHoy(){const d=new Date();
  $('#hoyDia').textContent=DIAS[d.getDay()];$('#hoyNum').textContent=d.getDate();$('#hoyMes').textContent=MESES[d.getMonth()]+' '+d.getFullYear();
@@ -447,7 +384,7 @@ function renderHoy(){const d=new Date();
  renderHoyFoco();
  const ev=S.eventos.filter(e=>e.fecha>=t).sort((a,b)=>(a.fecha+(a.desde||'')).localeCompare(b.fecha+(b.desde||''))).slice(0,4);
  $('#hoyEventos').innerHTML=ev.length?ev.map(eventoLi).join(''):'<li class="empty">Sin eventos próximos</li>';
- const all=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const s=sumMes(all,d.getFullYear(),d.getMonth());
+ const all=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const s=sumMesPesos(all,d.getFullYear(),d.getMonth());
  $('#hoyPlata').innerHTML=`<div><small>Ingresos</small><strong>${money(s.i)}</strong></div><div><small>Gastos</small><strong>${money(s.g)}</strong></div><div><small>Saldo</small><strong>${money(s.i-s.g)}</strong></div>`}
 
 function renderHoyFoco(){const box=$('#hoyFoco');if(!box)return;const pal=(S.perfil.palabra||'').trim(),fo=enFoco(),dias=semDias(),t=todayS();
@@ -579,10 +516,75 @@ function renderComida(){const f=$('#cFecha').value||todayS();const d=parse(f);
 
 let profCache={};
 function who(id){if(id===uid)return'Vos';const it=S.compartido.find(x=>x.autor===id&&x.autorNombre);return (it&&it.autorNombre)||'Otra persona'}
+/* ---------- plata: billeteras, dólar, cuotas, topes y ahorro con destino ----------
+   Cada movimiento puede tener billetera ('pesos', 'usdEf', 'usdCta'), cuotas (n) y, si es ahorro, obj (un objetivo).
+   Lo que tenés hoy y los topes viven en perfil.plata. Todo en la tabla docs de siempre: no hace falta tocar Supabase. */
+const BILL={pesos:{n:'Pesos',usd:false},usdEf:{n:'Dólares en efectivo',usd:true},usdCta:{n:'Dólares en cuenta',usd:true}};
+const billDe=x=>BILL[x&&x.billetera]?x.billetera:'pesos';
+const esUSD=x=>BILL[billDe(x)].usd;
+const usd=n=>'US$ '+Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:2});
+const plataCfg=()=>S.perfil.plata||{};
+// cuánto pesa un movimiento en un mes: las compras en cuotas se reparten mes a mes
+function enMes(x,y,m){const d=parse(x.fecha||todayS());const n=Math.max(1,+x.cuotas||1);const k=(y-d.getFullYear())*12+(m-d.getMonth());return k>=0&&k<n?(+x.monto||0)/n:0}
+// suma del mes en pesos: deja afuera los dólares y el ahorro, y cuenta cada cuota en su mes
+function sumMesPesos(list,y,m){let i=0,g=0;list.forEach(x=>{if(esUSD(x)||x.tipo==='ahorro')return;const v=enMes(x,y,m);if(!v)return;x.tipo==='ingreso'?i+=v:g+=v});return{i,g}}
+let dolar=null;try{dolar=JSON.parse(localStorage.getItem('agenda-dolar')||'null')}catch(e){}
+let dolarPidiendo=false;
+async function dolarLoad(){if(dolarPidiendo||(dolar&&Date.now()-dolar.t<3*3600e3))return;dolarPidiendo=true;
+ try{const r=await fetch('https://dolarapi.com/v1/dolares');if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;
+  const g=c=>{const x=j.find(d=>d&&d.casa===c);const v=x&&+x.venta;return v>0?v:null};
+  const n={t:Date.now(),mep:g('bolsa'),blue:g('blue'),oficial:g('oficial')};if(!n.mep&&!n.blue&&!n.oficial)return;
+  dolar=n;try{localStorage.setItem('agenda-dolar',JSON.stringify(dolar))}catch(e){}if(opened)renderPlata()}
+ catch(e){}finally{dolarPidiendo=false}}
+const DOLAR={mep:'MEP',blue:'Blue',oficial:'Oficial'};
+const dolarK=()=>DOLAR[plataCfg().dolar]?plataCfg().dolar:'mep';
+const cotiz=()=>(dolar&&dolar[dolarK()])||(+plataCfg().dolarManual>0?+plataCfg().dolarManual:null);
+// lo que tenés en cada billetera: lo que anotaste en “Cuánto tengo hoy” más lo que pasó después
+function saldos(){const c=plataCfg(),base=c.saldo||{},desde=+c.saldoT||0,hoy=new Date(),out={};
+ Object.keys(BILL).forEach(k=>out[k]=+base[k]||0);
+ const mios=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));
+ mios.forEach(x=>{if(x.tipo==='ahorro')return;const t=x.creado||parse(x.fecha||todayS()).getTime();if(t<=desde)return;const k=billDe(x);
+  if(x.tipo==='ingreso'){out[k]+=+x.monto||0;return}
+  const d=parse(x.fecha||todayS()),n=Math.max(1,+x.cuotas||1);const pas=(hoy.getFullYear()-d.getFullYear())*12+(hoy.getMonth()-d.getMonth())+1;
+  out[k]-=(+x.monto||0)*Math.max(0,Math.min(n,pas))/n});
+ return out}
+function renderPlataExtra(){const box=$('#pBill');if(!box)return;dolarLoad();
+ const sd=saldos(),cz=cotiz(),c=plataCfg(),hay=!!c.saldo;
+ const tot=sd.pesos+(cz?(sd.usdEf+sd.usdCta)*cz:0);
+ box.innerHTML=`<div><small>Pesos</small><strong>${money(sd.pesos)}</strong></div><div><small>Dólares en efectivo</small><strong>${usd(sd.usdEf)}</strong></div><div><small>Dólares en cuenta</small><strong>${usd(sd.usdCta)}</strong></div>`;
+ $('#pTotal').innerHTML=hay?`<small>Todo junto, en pesos</small><strong>${money(tot)}</strong>${cz?'':'<span class="note">Falta la cotización del dólar: cargala abajo.</span>'}`:`<span class="note" style="color:var(--ink)">Anotá en “Cuánto tengo hoy” lo que tenés en cada billetera, y desde ahí la app lo va llevando sola.</span>`;
+ $$('#pDolar button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',k===dolarK());b.textContent=DOLAR[k]+(dolar&&dolar[k]?' '+money(dolar[k]):'')});
+ $('#pDolarNota').textContent=dolar&&dolar[dolarK()]?'Cotización de venta, actualizada '+new Date(dolar.t).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'No pude traer la cotización. Escribila a mano en “Cuánto tengo hoy”.';
+ const fs=document.querySelector('[data-form=saldos]');if(fs&&!fs.contains(document.activeElement)){['pesos','usdEf','usdCta'].forEach(k=>fs.elements[k].value=c.saldo&&c.saldo[k]!=null?c.saldo[k]:'');fs.elements.dolarManual.value=c.dolarManual||''}
+ // cuotas que vienen
+ const cu=S.plata.filter(x=>x.tipo==='gasto'&&+x.cuotas>1&&!esUSD(x));const t0=new Date();t0.setDate(1);
+ const meses=[...Array(6)].map((_,i)=>{const d=new Date(t0);d.setMonth(t0.getMonth()+i);return{l:MESES[d.getMonth()].slice(0,3),v:cu.reduce((a,x)=>a+enMes(x,d.getFullYear(),d.getMonth()),0)}});
+ const mx=Math.max(1,...meses.map(x=>x.v));$('#pCuotasBox').style.display=cu.length?'grid':'none';
+ $('#pCuotas').innerHTML=meses.map(x=>`<div class="r"><span>${x.l}</span><span class="t"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:var(--orange)"></i></span><span class="amt">${money(x.v)}</span></div>`).join('');
+ // ahorro con destino
+ const ah=S.plata.filter(x=>x.tipo==='ahorro');const gr={};
+ ah.forEach(x=>{const k=objById(x.obj)?x.obj:'';(gr[k]=gr[k]||{u:0,p:0});if(esUSD(x))gr[k].u+=+x.monto||0;else gr[k].p+=+x.monto||0});
+ $('#pAhorroBox').style.display=ah.length?'grid':'none';
+ $('#pAhorro').innerHTML=Object.entries(gr).map(([k,v])=>{const o=objById(k);const meta=o&&+o.meta>0?+o.meta:0,enUSD=o&&o.unidad==='USD';
+  const val=enUSD?v.u+(cz?v.p/cz:0):v.p+(cz?v.u*cz:0);const pct=meta?Math.min(100,Math.round(val/meta*100)):0;
+  return `<div class="obj"><div class="oh"><b>${esc(o?o.texto:'Sin destino')}</b></div><p class="note" style="color:var(--ink)">${[v.u?usd(v.u):'',v.p?money(v.p):''].filter(Boolean).join(' y ')}${meta?' de '+(enUSD?usd(meta):money(meta)):''}</p>${meta?`<div class="prog" role="img" aria-label="${pct}%"><i style="width:${pct}%"></i></div>`:''}</div>`}).join('');
+ // topes
+ const tp=c.topes||{};$('#pTopes').innerHTML=Object.keys(tp).length?Object.entries(tp).map(([k,v])=>`<li><span class="grow">${esc(k)}</span><span class="amt">${money(v)}</span><button type="button" class="x" data-act="topeDel" data-k="${esc(k)}" aria-label="Sacar el tope de ${esc(k)}">✕</button></li>`).join(''):'<li class="empty">Sin topes todavía</li>';
+ const tc=$('#pTopeCat');if(tc&&!tc.options.length)tc.innerHTML=CATS_G.map(x=>`<option>${x}</option>`).join('')}
+function setPlata(p){return setPerfil({...S.perfil,plata:{...plataCfg(),...p}})}
+document.addEventListener('click',ev=>{const b=ev.target.closest('#pDolar button,[data-act=topeDel]');if(!b)return;
+ if(b.dataset.k&&b.closest('#pDolar')){setPlata({dolar:b.dataset.k});return}
+ if(b.dataset.act==='topeDel'){const tp={...(plataCfg().topes||{})};delete tp[b.dataset.k];setPlata({topes:tp})}});
+document.addEventListener('submit',ev=>{const f=ev.target;const k=f.dataset.form;if(k!=='saldos'&&k!=='tope')return;ev.preventDefault();ev.stopImmediatePropagation();
+ const num=v=>{v=String(v||'').replace(/\s/g,'');if(!v)return null;const n=parseFloat(v);return isFinite(n)?n:null};
+ if(k==='saldos'){const saldo={};['pesos','usdEf','usdCta'].forEach(x=>saldo[x]=num(f.elements[x].value)||0);const dm=num(f.elements.dolarManual.value);
+  setPlata({saldo,saldoT:Date.now(),dolarManual:dm&&dm>0?dm:null});toast('Listo: desde ahora la app lleva tus saldos');f.closest('details').open=false}
+ else{const m=num(f.elements.monto.value);const cat=f.elements.cat.value;if(!cat)return;const tp={...(plataCfg().topes||{})};
+  if(m&&m>0)tp[cat]=m;else delete tp[cat];setPlata({topes:tp});f.elements.monto.value='';toast(m>0?'Tope guardado':'Tope sacado')}},true);
 function renderPlata(){const y=pM.getFullYear(),m=pM.getMonth();$('#pMes').textContent=MESES[m]+' '+y;
  const inM=x=>{const d=parse(x.fecha||todayS());return d.getFullYear()===y&&d.getMonth()===m};
  const mine=S.plata.filter(inM).map(x=>({...x,c:'plata'})),comp=S.compartido.filter(inM).map(x=>({...x,c:'compartido'}));
- const all=mine.concat(comp.filter(x=>x.autor===uid||mode!=='db'));const allM=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const s=sumMes(allM,y,m);
+ const all=mine.concat(comp.filter(x=>x.autor===uid||mode!=='db'));const allM=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const s=sumMesPesos(allM,y,m);
  $('#pTot').innerHTML=`<div><small>Ingresos</small><strong>${money(s.i)}</strong></div><div><small>Gastos</small><strong>${money(s.g)}</strong></div><div><small>Saldo</small><strong>${money(s.i-s.g)}</strong></div>`;
  const cats={};allM.filter(x=>x.tipo==='gasto'&&!esUSD(x)).forEach(x=>{const v=enMes(x,y,m);if(v)cats[x.cat||'Otros']=(cats[x.cat||'Otros']||0)+v});
  const topes=plataCfg().topes||{};Object.keys(topes).forEach(k=>{if(!(k in cats))cats[k]=0});
