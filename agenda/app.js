@@ -399,10 +399,45 @@ function renderHoyFoco(){const box=$('#hoyFoco');if(!box)return;const pal=(S.per
   return `<li class="${on?'done':''}"><input type="checkbox" class="chk" data-act="hTog" data-id="${esc(x.id)}" data-d="${t}" ${on?'checked':''} aria-label="Hecho hoy: ${esc(x.nombre)}"><span class="grow">${esc(x.nombre)}</span><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)} esta semana</span></li>`}).join('');
  if(hb._h!==hh){hb.innerHTML=hh;hb._h=hh}}
 
+/* ---------- metas con número: cuánto, para cuándo, de dónde sale, y cuándo y dónde lo hago ----------
+   Un objetivo puede tener meta (número), unidad ('USD', '$' o un texto), fuente ('manual', 'ahorro' o 'caseras'),
+   actual (si lo cargás vos), limite (fecha) y cuando (cuándo y dónde). El avance de 'ahorro' y 'caseras' se calcula solo. */
+const FUENTES={manual:'Lo cargo yo',ahorro:'Sale de lo que ahorro en Plata',caseras:'Cuento mis comidas caseras'};
+const objDesde=o=>o.desde||(o.creado?ymd(new Date(o.creado)):todayS());
+function numVal(o){const f=FUENTES[o.fuente]?o.fuente:'manual';
+ if(f==='ahorro'){const enUSD=o.unidad==='USD';return S.plata.filter(x=>x.tipo==='ahorro'&&x.obj===o.id&&(/^usd/.test(x.billetera||'')===enUSD)).reduce((a,x)=>a+(+x.monto||0),0)}
+ if(f==='caseras'){const d=objDesde(o);return S.comida.filter(c=>c.casera&&c.fecha>=d).length}
+ return +o.actual||0}
+const numFmt=(o,n)=>o.unidad==='USD'?'US$ '+Number(n).toLocaleString('es-AR',{maximumFractionDigits:2}):o.unidad==='$'?money(n):Number(n).toLocaleString('es-AR',{maximumFractionDigits:2})+(o.unidad?' '+o.unidad:'');
+function ritmo(o){if(!o.limite)return null;const a=parse(objDesde(o)).getTime(),b=parse(o.limite).getTime(),h=parse(todayS()).getTime();if(!(b>a))return null;
+ return Math.min(1,Math.max(0,(h-a)/(b-a)))}
+function numHTML(o){if(!(+o.meta>0))return '';const meta=+o.meta,v=numVal(o),pct=Math.min(100,Math.round(v/meta*100)),r=ritmo(o);
+ let txt=numFmt(o,v)+' de '+numFmt(o,meta);if(o.limite)txt+=' · para el '+fechaCorta(o.limite);
+ let paso='';if(r!==null&&!o.hecho){const esp=meta*r;paso=v>=meta?'¡Llegaste a la meta!':r>=1?'Pasó la fecha: podés moverla o seguir igual.':v>=esp*.95?'Vas al día.':'Para ir al día, hoy tocaría '+numFmt(o,Math.ceil(esp))+'.'}
+ return `<div class="prog" role="img" aria-label="${pct}% de la meta${r!==null?', y el tiempo va por el '+Math.round(r*100)+'%':''}" style="position:relative"><i style="width:${pct}%;background:var(--orange)"></i>${r!==null&&r>0&&r<1?`<b class="ritmo" style="left:${(r*100).toFixed(1)}%"></b>`:''}</div>`+
+  `<p class="note">${esc(txt)}${o.fuente==='ahorro'?' · sale de Plata':o.fuente==='caseras'?' · desde el '+esc(fechaCorta(objDesde(o))):''}${paso?'<br><span style="color:var(--ink)">'+esc(paso)+'</span>':''}</p>`+
+  (!o.hecho&&(o.fuente||'manual')==='manual'?`<form class="row" data-form="oNum" data-id="${esc(o.id)}" style="gap:6px"><label class="grow">Cuánto llevás<input name="n" type="number" inputmode="decimal" step="any" value="${esc(+o.actual||0)}"></label><button class="sm" style="flex:none">Anotar</button></form>`:'')}
+function medirForm(o){const f=FUENTES[o.fuente]?o.fuente:'manual';
+ return `<details class="agmas"><summary class="note" style="cursor:pointer">${+o.meta>0||o.cuando?'Cambiar número, fecha o cuándo y dónde':'Medirlo con un número o ponerle cuándo y dónde'}</summary>
+ <form data-form="oMedir" data-id="${esc(o.id)}" style="display:grid;gap:8px;margin-top:8px">
+  <div class="row"><label>Meta<input name="meta" type="number" inputmode="decimal" min="0" step="any" value="${+o.meta>0?esc(o.meta):''}" placeholder="Ej: 1000"></label>
+   <label>En<select name="unidad">${['','USD','$'].map(u=>`<option value="${u}" ${(o.unidad||'')===u?'selected':''}>${u===''?'Veces o cantidad':u==='USD'?'Dólares':'Pesos'}</option>`).join('')}</select></label></div>
+  <div class="row"><label>De dónde sale el avance<select name="fuente">${Object.entries(FUENTES).map(([k,t])=>`<option value="${k}" ${f===k?'selected':''}>${t}</option>`).join('')}</select></label>
+   <label>Para cuándo<input name="limite" type="date" value="${esc(o.limite||'')}"></label></div>
+  <label>Cuándo y dónde lo hago<input name="cuando" maxlength="120" value="${esc(o.cuando||'')}" placeholder="Ej: los lunes a las 9, en el escritorio"></label>
+  <button class="sm" style="justify-self:start">Guardar</button>
+ </form></details>`}
+document.addEventListener('submit',ev=>{const fm=ev.target;const k=fm.dataset.form;if(k!=='oNum'&&k!=='oMedir')return;ev.preventDefault();ev.stopImmediatePropagation();
+ const o=objById(fm.dataset.id);if(!o)return;const num=x=>{const n=parseFloat(String(x||'').replace(',','.'));return isFinite(n)?n:null};
+ if(k==='oNum'){const n=num(fm.elements.n.value);if(n===null||n<0){toast('Poné un número');return}patch('objetivos',o.id,{actual:n});toast(+o.meta>0&&n>=+o.meta?'¡Llegaste a la meta!':'Anotado')}
+ else{const e=fm.elements,meta=num(e.meta.value),p={meta:meta&&meta>0?meta:null,unidad:['USD','$'].includes(e.unidad.value)?e.unidad.value:'',
+   fuente:FUENTES[e.fuente.value]?e.fuente.value:'manual',limite:/^\d{4}-\d{2}-\d{2}$/.test(e.limite.value)?e.limite.value:'',cuando:String(e.cuando.value||'').trim().slice(0,120)};
+  if(p.fuente!==o.fuente||!o.desde)p.desde=o.desde&&p.fuente===o.fuente?o.desde:todayS();
+  patch('objetivos',o.id,p);toast('Guardado')}},true);
 function objCard(o){const p=objProg(o);const pct=p.n?Math.round(p.h/p.n*100):0;
  const meta=[p.n?p.h+' de '+p.n+' tareas hechas':'Sin tareas todavía',p.hab?p.hab+(p.hab>1?' hábitos':' hábito'):''].filter(Boolean).join(' · ');
  if(o.hecho)return `<div class="obj hecho"><div class="oh">${o.area?`<span class="tag">${esc(o.area)}</span>`:''}<b>${esc(o.texto)}</b></div><div class="row" style="gap:6px"><button type="button" class="ghost sm" data-act="oReabrir" data-id="${esc(o.id)}">Volver a activar</button><button type="button" class="x" data-act="del" data-c="objetivos" data-id="${esc(o.id)}" aria-label="Borrar ${esc(o.texto)}">✕</button></div></div>`;
- return `<div class="obj${o.foco?' on':''}"><div class="oh">${o.area?`<span class="tag${o.foco?' o':''}">${esc(o.area)}</span>`:''}<b>${esc(o.texto)}</b></div>${o.porque?`<p class="muted">Por qué: ${esc(o.porque)}</p>`:''}<div class="prog" role="img" aria-label="${pct}% de las tareas hechas"><i style="width:${pct}%"></i></div><p class="note">${meta}</p>`+
+ return `<div class="obj${o.foco?' on':''}"><div class="oh">${o.area?`<span class="tag${o.foco?' o':''}">${esc(o.area)}</span>`:''}<b>${esc(o.texto)}</b></div>${o.porque?`<p class="muted">Por qué: ${esc(o.porque)}</p>`:''}${o.cuando?`<p class="muted">Cuándo y dónde: ${esc(o.cuando)}</p>`:''}${numHTML(o)}${p.n||!(+o.meta>0)?`<div class="prog" role="img" aria-label="${pct}% de las tareas hechas"><i style="width:${pct}%"></i></div><p class="note">${meta}</p>`:p.hab?`<p class="note">${meta}</p>`:''}${medirForm(o)}`+
   `<div class="row" style="gap:6px"><button type="button" class="ghost sm" data-act="oTarea" data-id="${esc(o.id)}">+ Tarea</button><button type="button" class="ghost sm" data-act="oFoco" data-id="${esc(o.id)}" aria-pressed="${!!o.foco}">${o.foco?'Sacar del foco':'Poner en foco'}</button><button type="button" class="ghost sm" data-act="oHecho" data-id="${esc(o.id)}">Lo logré</button><button type="button" class="x" data-act="del" data-c="objetivos" data-id="${esc(o.id)}" aria-label="Borrar ${esc(o.texto)}">✕</button></div></div>`}
 function habCard(x){const dias=semDias(),t=todayS(),n=habCuenta(x,dias),o=objById(x.obj);
  return `<div class="hab"><div class="hh"><b>${esc(x.nombre)}</b><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)}</span><button type="button" class="x" data-act="del" data-c="habitos" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">✕</button></div>${o?`<span class="tag ob">${esc(corto(o.texto,40))}</span>`:''}`+
@@ -705,7 +740,10 @@ document.addEventListener('submit',async ev=>{const f=ev.target;const k=f.datase
  else if(k==='editar'){await tGuardar(v)}
  else if(k==='palabra'){await setPerfil({...S.perfil,palabra:(v.palabra||'').trim().slice(0,40)});toast('Guardado')}
  else if(k==='objetivo'){const texto=(v.texto||'').trim();if(!texto)return;const foco=enFoco().length<MAXFOCO;
-  await add('objetivos',{texto:texto.slice(0,120),area:AREAS.includes(v.area)?v.area:'',porque:(v.porque||'').trim().slice(0,200),foco,hecho:false});
+  const on={texto:texto.slice(0,120),area:AREAS.includes(v.area)?v.area:'',porque:(v.porque||'').trim().slice(0,200),foco,hecho:false,desde:todayS()};
+  const mt=parseFloat(String(v.meta||'').replace(',','.'));if(mt>0){on.meta=mt;on.unidad=['USD','$'].includes(v.unidad)?v.unidad:'';on.fuente=FUENTES[v.fuente]?v.fuente:'manual';if(/^\d{4}-\d{2}-\d{2}$/.test(v.limite||''))on.limite=v.limite}
+  if((v.cuando||'').trim())on.cuando=v.cuando.trim().slice(0,120);
+  await add('objetivos',on);
   f.reset();toast(foco?'Objetivo sumado y en foco':'Objetivo sumado. Ya tenés tres en foco: este quedó en “Otros”.')}
  else if(k==='habito'){const nombre=(v.nombre||'').trim();if(!nombre)return;const meta=Math.min(7,Math.max(1,parseInt(v.meta,10)||7));
   await add('habitos',{nombre:nombre.slice(0,80),meta,obj:objById(v.obj)?v.obj:'',hechos:{}});f.reset();toast('Hábito sumado')}

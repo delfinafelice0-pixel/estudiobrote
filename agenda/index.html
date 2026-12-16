@@ -291,6 +291,7 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
 .oh{display:grid;gap:4px}.oh b{font-size:18px;line-height:1.25}
 .prog{height:10px;border-radius:999px;background:var(--blush);border:1.2px solid var(--ink);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--olive)}
+.prog .ritmo{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--ink)}
 .hh{display:flex;align-items:center;gap:8px}.hh b{flex:1;font-size:17px}
 .hdots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .hd{min-height:42px;min-width:0;padding:0;border-radius:10px;background:var(--cream);color:var(--ink);border:1.5px solid var(--ink);font-size:13px;font-weight:700}
@@ -491,6 +492,15 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
      <label>Qué quiero lograr<input name="texto" required maxlength="120" placeholder="Ej: publicar contenido todas las semanas" autocomplete="off"></label>
      <label>Área<select name="area"><option value="">Sin área</option><option>Trabajo</option><option>Mi negocio</option><option>Marca personal</option><option>Proyectos</option><option>Bienestar</option><option>Personal</option></select></label>
      <label>Por qué me importa (opcional)<input name="porque" maxlength="200" placeholder="Lo que te va a hacer seguir cuando cueste" autocomplete="off"></label>
+     <label>Cuándo y dónde lo hago (opcional)<input name="cuando" maxlength="120" placeholder="Ej: los lunes a las 9, en el escritorio" autocomplete="off"></label>
+     <details class="agmas"><summary class="note" style="cursor:pointer">Medirlo con un número (opcional)</summary>
+      <div style="display:grid;gap:10px;margin-top:8px">
+       <div class="row"><label>Meta<input name="meta" type="number" inputmode="decimal" min="0" step="any" placeholder="Ej: 1000"></label>
+        <label>En<select name="unidad"><option value="">Veces o cantidad</option><option value="USD">Dólares</option><option value="$">Pesos</option></select></label></div>
+       <div class="row"><label>De dónde sale el avance<select name="fuente"><option value="manual">Lo cargo yo</option><option value="ahorro">Sale de lo que ahorro en Plata</option><option value="caseras">Cuento mis comidas caseras</option></select></label>
+        <label>Para cuándo<input name="limite" type="date"></label></div>
+      </div>
+     </details>
      <button>Sumar objetivo</button>
     </form>
    </div>
