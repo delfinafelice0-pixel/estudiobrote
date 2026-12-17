@@ -35,8 +35,8 @@ const CATS_G=['Comida','Casa','Transporte','Materiales','Salidas','Salud','Ropa'
 const CATS_I=['Sueldo','Ventas','Trabajos extra','Otros'];
 
 /* ---------- datos ---------- */
-const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[]};
-const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos'];
+const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[],marcas:[],marcasPend:[]};
+const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos','marcas','marcasPend'];
 let mode='none',db=null,sb=null,session=null,uid=null,base=null,meName='',email='';
 const CFG=window.AGENDA_CONFIG||{};
 const supaOk=()=>!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&window.AgendaStore);
@@ -168,7 +168,7 @@ function boot(){
  sb.auth.onAuthStateChange((ev,s)=>{clearTimeout(slow);setTimeout(()=>onSession(ev,s),0)});
  loginUI();renderAll();
 }
-function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
+function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
  opened=true;$('#cover').classList.add('hide');route();renderAll()}
 $('#enter').addEventListener('click',()=>{if(session&&session.user)open('db')});
 $('#gIn').addEventListener('click',()=>{if(sb)signInGoogle()});
@@ -306,8 +306,74 @@ function pasarAtrasadas(){const hoy=todayS();const ts=atrasadas();
  if(!ts.length){toast('No hay tareas atrasadas');return}
  ts.forEach(x=>patch('tareas',x.id,{fecha:hoy,semana:''}));toast(ts.length===1?'Pasé 1 tarea a hoy':'Pasé '+ts.length+' tareas a hoy')}
 
+/* ---------- marcas: una ficha por marca con su estado y lo pendiente, que se minimiza y se expande ---------- */
+const MK_ST=[['aten','Necesita algo'],['onb','Arrancando'],['ok','Al día'],['pausa','En pausa']];
+const MK_RANK={aten:0,onb:1,ok:2,pausa:3};
+const MK_DD=['dom','lun','mar','mié','jue','vie','sáb'];
+const MK_LKEY='mi-agenda-marcas-abiertas';
+let mkExp=null,mkNueva=false;
+const mkLoadExp=()=>{try{const v=JSON.parse(localStorage.getItem(MK_LKEY)||'null');return v&&typeof v==='object'?v:null}catch(e){return null}};
+const mkSaveExp=()=>{try{localStorage.setItem(MK_LKEY,JSON.stringify(mkExp||{}))}catch(e){}};
+const mkSt=k=>(MK_ST.find(s=>s[0]===k)||MK_ST[1])[1];
+const mkItems=k=>S.marcasPend.filter(i=>i.marca===k);
+const mkOpen=k=>mkItems(k).filter(i=>!i.hecha);
+const mkLate=i=>!i.hecha&&!i.espera&&i.fecha&&i.fecha<todayS();
+const mkByF=(a,b)=>(a.fecha||'9999').localeCompare(b.fecha||'9999')||(a.creado||0)-(b.creado||0);
+const mkNext=k=>mkOpen(k).filter(i=>!i.espera).sort(mkByF)[0]||mkOpen(k).sort(mkByF)[0];
+function mkWhen(i){if(!i.fecha)return '';const d=parse(i.fecha),t0=parse(todayS()),n=Math.round((d-t0)/864e5);
+ const t=n===0?'hoy':n===1?'mañana':n===-1?'ayer':n<0?'hace '+(-n)+' días':n<7?MK_DD[d.getDay()]+' '+d.getDate():d.getDate()+'/'+(d.getMonth()+1);
+ return `<span class="mk-when${n<0&&!i.espera&&!i.hecha?' late':n===0&&!i.hecha?' today':''}">${t}</span>`}
+const mkWait=i=>i.espera&&!i.hecha?'<span class="mk-wait">espera al cliente</span>':'';
+function mkLi(i){return `<li class="${i.hecha?'done':''}"><input type="checkbox" class="chk" data-mkt="${esc(i.id)}" ${i.hecha?'checked':''} aria-label="Hecho: ${esc(i.texto)}"><span class="mk-g"><span>${esc(i.texto)}</span><small>${mkWhen(i)}${mkWait(i)}</small></span><button type="button" class="x" data-mkdel="${esc(i.id)}" aria-label="Borrar ${esc(i.texto)}">✕</button></li>`}
+function renderMarcas(){const box=$('#mkBody');if(!box)return;
+ if(!Array.isArray(S.marcas))S.marcas=[];if(!Array.isArray(S.marcasPend))S.marcasPend=[];
+ if(mkExp===null){const saved=mkLoadExp();if(saved)mkExp=saved;else if(S.marcas.length){mkExp={};S.marcas.forEach(b=>{if(mkOpen(b.id).some(mkLate))mkExp[b.id]=true})}}
+ const ex=mkExp||{};
+ const all=S.marcasPend.filter(i=>!i.hecha&&S.marcas.some(b=>b.id===i.marca));
+ const L=all.filter(mkLate).length,H=all.filter(i=>i.fecha===todayS()&&!i.espera).length,W=all.filter(i=>i.espera).length,A=S.marcas.filter(b=>b.estado==='aten').length;
+ $('#mkSum').innerHTML=S.marcas.length?`<span${L?' class="hot"':''}><b>${L}</b>vencidos</span><span><b>${H}</b>para hoy</span><span><b>${W}</b>esperando al cliente</span><span><b>${A}</b>marcas que necesitan algo</span>`:'';
+ $('#mkTools').hidden=!S.marcas.length;
+ const nf=$('#mkNueva');nf.hidden=!(mkNueva||!S.marcas.length);$('#mkNo').hidden=!S.marcas.length;$('#mkAdd').hidden=!nf.hidden;
+ if(!S.marcas.length){box.innerHTML='<p class="empty">Todavía no sumaste marcas. Anotá la primera y después le vas cargando lo pendiente.</p>';return}
+ const bs=[...S.marcas].sort((a,b)=>(mkOpen(b.id).some(mkLate))-(mkOpen(a.id).some(mkLate))||(MK_RANK[a.estado]??1)-(MK_RANK[b.estado]??1)||String(a.nombre).localeCompare(String(b.nombre),'es'));
+ const act=document.activeElement;let keep=null;
+ if(act&&act.closest&&act.closest('#mkBody')&&(act.matches('.mk-qadd')||act.matches('.mk-nota'))){const fm=act.closest('form');keep={q:fm?fm.dataset.mkq:null,n:act.dataset.mknota||null,v:act.value,s:act.selectionStart}}
+ box.innerHTML=`<div class="mk-cards">${bs.map((b,ix)=>{const a=mkItems(b.id).sort((x,y)=>(x.hecha-y.hecha)||mkByF(x,y)),d=a.filter(i=>i.hecha).length,p=a.length?Math.round(d/a.length*100):0,o=mkOpen(b.id),Lb=o.filter(mkLate).length,nx=mkNext(b.id),open=!!ex[b.id],id=esc(b.id);
+  const sel=`<select data-mkst="${id}" class="mk-st-${esc(b.estado||'onb')}" aria-label="Estado de ${esc(b.nombre)}">${MK_ST.map(([k,n])=>`<option value="${k}"${(b.estado||'onb')===k?' selected':''}>${n}</option>`).join('')}</select>`;
+  const head=`<header><button type="button" class="mk-tg" data-mkexp="${id}" aria-expanded="${open}"><span class="mk-car" aria-hidden="true">⌄</span><span><h3>${esc(b.nombre)}</h3>${b.rubro?`<span class="mk-rb">${esc(b.rubro)}</span>`:''}</span></button>${sel}</header>`;
+  const mini=`<div class="mk-mini">${nx?`${mkWhen(nx)}${mkWait(nx)}<span>${esc(nx.texto)}</span>`:'<span style="color:var(--soft)">Sin pendientes</span>'}<span class="mk-ct">· ${o.length} pendiente${o.length===1?'':'s'}${Lb?` · <em>${Lb} vencido${Lb===1?'':'s'}</em>`:''}</span></div>`;
+  const full=`<div class="mk-full"><input class="mk-nota" data-mknota="${id}" value="${esc(b.nota||'')}" maxlength="140" placeholder="Nota rápida (ej: espera la aprobación)" aria-label="Nota de ${esc(b.nombre)}" autocomplete="off">
+   <div class="mk-prog"><span>${d} de ${a.length} hechos</span>${Lb?'<span style="color:var(--red)">con vencidos</span>':''}</div><div class="mk-bar" role="img" aria-label="${p}% hecho"><i style="width:${p}%"></i></div>
+   <ul class="list mk-l">${a.map(mkLi).join('')}</ul>
+   <form class="mk-qf" data-mkq="${id}"><input name="t" class="mk-qadd" maxlength="160" placeholder="+ Anotá un pendiente" aria-label="Pendiente nuevo para ${esc(b.nombre)}" autocomplete="off" enterkeyhint="done"><input name="f" type="date" aria-label="Para cuándo"><label class="mk-esp"><input type="checkbox" name="w" class="chk">Espero al cliente</label><button>Sumar</button></form>
+   <div class="mk-foot"><button type="button" class="x" data-mkborrar="${id}">Borrar marca</button></div></div>`;
+  return `<article class="mk-ficha${b.estado==='pausa'?' out':''}${open?'':' min'}" style="--bc:${esc(b.color||COLS[ix%COLS.length])};--r:${[-1,1,-.5,.8,-1.2,.5][ix%6]}deg">${head}${open?full:mini}</article>`}).join('')}</div>`;
+ if(keep){const n=keep.q?box.querySelector(`form[data-mkq="${CSS.escape(keep.q)}"] .mk-qadd`):keep.n?box.querySelector(`[data-mknota="${CSS.escape(keep.n)}"]`):null;
+  if(n){n.value=keep.v;n.focus();try{n.setSelectionRange(keep.s,keep.s)}catch(e){}}}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mkexp],[data-mkdel],[data-mkborrar],#mkExpAll,#mkColAll,#mkAdd,#mkNo');if(!b)return;ev.stopImmediatePropagation();
+ if(b.dataset.mkexp){const k=b.dataset.mkexp;mkExp=mkExp||{};if(mkExp[k])delete mkExp[k];else mkExp[k]=true;mkSaveExp();renderMarcas()}
+ else if(b.dataset.mkdel)del('marcasPend',b.dataset.mkdel);
+ else if(b.dataset.mkborrar){const m=S.marcas.find(x=>x.id===b.dataset.mkborrar);if(!m)return;const n=mkItems(m.id).length;
+  if(!confirm('¿Borro '+m.nombre+(n?' y sus '+n+' pendiente'+(n===1?'':'s'):'')+'?'))return;
+  mkItems(m.id).forEach(i=>del('marcasPend',i.id));del('marcas',m.id);if(mkExp){delete mkExp[m.id];mkSaveExp()}toast('Marca borrada')}
+ else if(b.id==='mkExpAll'){mkExp={};S.marcas.forEach(m=>mkExp[m.id]=true);mkSaveExp();renderMarcas()}
+ else if(b.id==='mkColAll'){mkExp={};mkSaveExp();renderMarcas()}
+ else if(b.id==='mkAdd'){mkNueva=true;renderMarcas();$('#mkNueva').elements.nombre.focus()}
+ else if(b.id==='mkNo'){mkNueva=false;$('#mkNueva').reset();renderMarcas()}});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset)return;
+ if(t.dataset.mkst){patch('marcas',t.dataset.mkst,{estado:t.value});toast('Estado: '+mkSt(t.value))}
+ else if(t.dataset.mkt){const h=t.checked;patch('marcasPend',t.dataset.mkt,{hecha:h,hechaEl:h?todayS():''});if(h)toast('¡Hecho!')}
+ else if(t.dataset.mknota){const m=S.marcas.find(x=>x.id===t.dataset.mknota);const v=t.value.trim();if(m&&(m.nota||'')!==v){patch('marcas',m.id,{nota:v});toast('Nota guardada')}}});
+document.addEventListener('submit',async ev=>{const f=ev.target;if(f.id!=='mkNueva'&&!f.dataset.mkq)return;ev.preventDefault();ev.stopImmediatePropagation();
+ if(f.id==='mkNueva'){const nombre=f.elements.nombre.value.trim();if(!nombre){f.elements.nombre.focus();return}
+  const o={id:newId(),nombre,rubro:f.elements.rubro.value.trim(),estado:f.elements.estado.value||'onb',nota:'',color:COLS[S.marcas.length%COLS.length]};
+  mkExp=mkExp||{};mkExp[o.id]=true;mkSaveExp();mkNueva=false;f.reset();await add('marcas',o);toast('Marca sumada')}
+ else{const texto=f.elements.t.value.trim();if(!texto){f.elements.t.focus();return}
+  const o={marca:f.dataset.mkq,texto,fecha:f.elements.f.value||'',espera:f.elements.w.checked,hecha:false};
+  f.reset();await add('marcasPend',o);toast('Pendiente anotado');const n=document.querySelector(`form[data-mkq="${CSS.escape(o.marca)}"] .mk-qadd`);if(n)n.focus()}});
+
 /* ---------- navegación ---------- */
-const VIEWS=['hoy','agenda','metas','comida','plata','meses','ajustes'];
+const VIEWS=['hoy','agenda','metas','comida','plata','marcas','meses','ajustes'];
 function route(){let h=location.hash.slice(1);if(h==='tareas'||h==='eventos')h='agenda';const v=VIEWS.includes(h)?h:'hoy';
  VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
  $$('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -745,7 +811,7 @@ function renderAjustes(){renderCal();renderAvisos();$('#logout').style.display=m
 function renderAll(){const n=nombre();$('#coverName').textContent=n?'de '+n:'de puño y letra';
  const pu=S.perfil.panelUrl;const pt=$('#panelTop');
  if(pu&&/^https:\/\//i.test(pu)){pt.href=pu;pt.target='_blank';pt.rel='noopener';pt.textContent=(S.perfil.panelNombre||'Mi panel')+' ↗';pt.classList.remove('vacio')}else{pt.href='#ajustes';pt.removeAttribute('target');pt.textContent='Sumar mi panel';pt.classList.add('vacio')}
- renderHoy();renderHoyMas();renderAgenda();renderMetas();renderComida();renderPlata();renderMeses();renderAjustes()}
+ renderHoy();renderHoyMas();renderAgenda();renderMetas();renderComida();renderPlata();renderMarcas();renderMeses();renderAjustes()}
 
 /* ---------- hoy: todo junto (comidas, topes del mes y metas) y el + rápido para tarea, gasto o comida ----------
    Usa lo que sumaron los cambios de Plata, Comida y Metas cuando están; si alguno no está, esa parte se adapta o no aparece. */
