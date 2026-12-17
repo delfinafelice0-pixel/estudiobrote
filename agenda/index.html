@@ -475,7 +475,7 @@ button.hb b{font-weight:700}
 .vbwrap{background:var(--grid),var(--cream);border-top:10px solid var(--tab)}
 .vbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vbh h2{flex:1 1 auto;margin:0}
-.vb{columns:4 210px;column-gap:20px;padding-top:8px}
+.vb{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 22px;align-items:start;padding-top:8px}
 .tile{break-inside:avoid;margin:0 0 20px;position:relative;transform:rotate(var(--r,0deg));display:block}
 .tile.pol{background:#fff;padding:8px 8px 10px;box-shadow:0 2px 0 #d7cbb6,0 8px 16px rgba(0,0,0,.12)}
 .tile.pol::before{content:"";position:absolute;top:-10px;left:50%;width:70px;height:20px;margin-left:-35px;background:rgba(236,143,62,.55);transform:rotate(3deg);z-index:1}
@@ -503,7 +503,7 @@ button.hb b{font-weight:700}
  .dia-g{grid-template-columns:minmax(0,1fr);gap:18px}
  .swk .hgrid{display:none}
  .swk .swk-g{display:grid}
- .vb{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;align-items:start}
+ .vb{grid-template-columns:1fr 1fr;gap:6px 12px}
  .vb .tile{margin:0 0 14px}
  .tile button.x{opacity:1;top:-10px;right:-8px;min-width:34px;min-height:34px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
  .tile.frase{padding:18px 10px}
