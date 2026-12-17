@@ -490,7 +490,10 @@ button.hb b{font-weight:700}
 @media(max-width:760px){
  .agtool{gap:8px}
  .agtool h2{flex:1 1 100%;text-align:center;font-size:24px}
- .agtool .seg{flex:1 1 auto}
+ .agtool .seg{flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:4px}
+ .agtool .seg button{padding:6px 4px;min-width:0}
+ .agnav{gap:4px}
+ .agnav button{min-width:40px;padding:6px 10px}
  .addbar{padding:10px}
  .addrow label{flex:1 1 40%}
  .addbar:not(.open) .addrow>:not(.txt):not(button),.addbar:not(.open) .hint,.addbar:not(.open) .mas{display:none}
@@ -601,13 +604,13 @@ button.hb b{font-weight:700}
    </details>
    <div id="aRecien"></div>
   </form>
+  <div id="agBody"></div>
   <div class="page solo agpend" id="aPendBox" hidden>
    <span class="ht s">Pendientes</span>
    <p class="note">Tareas sin día y las que quedaron de semanas anteriores. Tocá una para ponerle día.</p>
    <ul class="list" id="aPend"></ul>
    <button type="button" class="ghost sm" id="aPendHoy" data-act="pasarAtr" style="justify-self:start" hidden>Pasar lo atrasado a hoy</button>
   </div>
-  <div id="agBody"></div>
  </section>
 
  <!-- METAS -->
