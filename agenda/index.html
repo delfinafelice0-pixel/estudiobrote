@@ -615,6 +615,12 @@ button.hb b{font-weight:700}
 
  <!-- METAS -->
  <section class="view" id="v-metas">
+  <div class="page solo vbwrap">
+   <div class="vbh"><h2 class="ht">Vision board 2027</h2><button type="button" class="ghost sm" data-act="vbFoto">+ Foto</button><button type="button" class="ghost sm" data-act="vbFrase">+ Frase</button></div>
+   <form class="row" id="vbForm" data-form="vbFrase" hidden><input name="t" maxlength="90" required placeholder="Ej: Este año me animo" aria-label="Frase para el vision board" autocomplete="off" enterkeyhint="done"><button>Sumar</button></form>
+   <p class="note" id="vbVacio">Fotos y frases de lo que querés para este año. Tenerlas a la vista ayuda a no perder el rumbo.</p>
+   <div class="vb" id="vbList"></div>
+  </div>
   <div class="spread">
    <div class="page l">
     <h2 class="ht">Mis metas</h2>
@@ -646,12 +652,6 @@ button.hb b{font-weight:700}
     <div class="objs" id="mOtros"></div>
     <details class="agmas" id="mLogBox" hidden><summary class="ht s">Logrados (<span id="mLogN">0</span>)</summary><div class="objs" id="mLog" style="margin-top:12px"></div></details>
    </div>
-  </div>
-  <div class="page solo vbwrap">
-   <div class="vbh"><h2 class="ht">Vision board 2027</h2><button type="button" class="ghost sm" data-act="vbFoto">+ Foto</button><button type="button" class="ghost sm" data-act="vbFrase">+ Frase</button></div>
-   <form class="row" id="vbForm" data-form="vbFrase" hidden><input name="t" maxlength="90" required placeholder="Ej: Este año me animo" aria-label="Frase para el vision board" autocomplete="off" enterkeyhint="done"><button>Sumar</button></form>
-   <p class="note" id="vbVacio">Fotos y frases de lo que querés para este año. Tenerlas a la vista ayuda a no perder el rumbo.</p>
-   <div class="vb" id="vbList"></div>
   </div>
   <div class="spread">
    <div class="page l">
