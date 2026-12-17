@@ -382,6 +382,130 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
 .cplan-d b{font-size:14px}
 .cplan-d.hoy b{color:var(--olive)}
 .cplan-d input{min-height:38px;padding:6px 10px;font-size:14px}
+/* ---------- nuevo look: pestañas de colores, agenda Día/Semana/Mes y vision board ---------- */
+nav a[href="#hoy"],#v-hoy{--tab:var(--pink)}
+nav a[href="#agenda"],#v-agenda{--tab:#d9ccf2}
+nav a[href="#metas"],#v-metas{--tab:var(--oliveL)}
+nav a[href="#comida"],#v-comida{--tab:var(--orangeL)}
+nav a[href="#plata"],#v-plata{--tab:#cfd8f3}
+nav a[href="#meses"],#v-meses{--tab:var(--blush)}
+nav a[href="#ajustes"],#v-ajustes{--tab:var(--gridc)}
+@media(min-width:761px){
+ main{max-width:1320px;padding-right:max(92px,env(safe-area-inset-right))}
+ .bar{justify-content:space-between}
+ nav{position:fixed;top:84px;right:max(8px,calc((100vw - 1320px)/2 + 16px));z-index:6;flex:none;flex-direction:column;align-items:flex-start;gap:6px;width:66px;max-height:calc(100vh - 96px);overflow-y:auto;overflow-x:hidden;padding:2px 0 6px}
+ nav a{writing-mode:vertical-rl;background:var(--tab);color:var(--ink);border:1.5px solid var(--ink);border-radius:0 14px 14px 0;width:46px;min-height:0;padding:12px 0;justify-content:center;font-size:14px;letter-spacing:.02em;opacity:.8;box-shadow:2px 2px 0 rgba(31,28,28,.18);transition:width .15s,opacity .15s}
+ nav a:hover{width:52px;opacity:1}
+ nav a[aria-current=page]{background:var(--tab);color:var(--ink);width:60px;opacity:1;font-weight:700}
+}
+@media(max-width:760px){
+ nav a{background:var(--tab);color:var(--ink);opacity:.78;border:1.5px solid transparent}
+ nav a[aria-current=page]{background:var(--tab);color:var(--ink);opacity:1;border-color:var(--ink);font-weight:700}
+}
+#v-agenda .mcal,#v-agenda .swk,.sheet{border-top:10px solid var(--tab)}
+.sheet{position:relative;color-scheme:light;color:var(--ink);background:var(--grid),var(--cream);border-radius:16px;padding:44px 26px 26px;margin-top:22px;box-shadow:0 2px 0 #cdbfa9,0 16px 30px rgba(0,0,0,.13)}
+.sheet::before{content:"";position:absolute;top:-16px;left:18px;right:18px;height:48px;background:var(--coilH) repeat-x 0 0/26px 48px;pointer-events:none}
+/* barra de la agenda */
+.agtool{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.agtool h2{flex:1 1 260px;margin:0;font-size:clamp(26px,3vw,34px)}
+.agtool .seg{flex:0 0 auto}
+.agnav{display:flex;gap:6px;flex:0 0 auto}
+.agnav button{min-width:44px;padding:6px 14px}
+.agnav [data-n]{font-size:22px;line-height:1}
+/* sumar a la agenda */
+.addbar{background:var(--tab);color:var(--ink);border:1.5px solid var(--ink);border-radius:14px;padding:12px 14px;display:grid;gap:8px;box-shadow:3px 3px 0 var(--ink)}
+.addbar label{color:var(--ink)}
+.addrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.addrow .txt{flex:3 1 220px;min-width:0}
+.addrow .seg{flex:0 0 auto}
+.addrow .seg button{min-height:44px}
+.addrow label{flex:0 1 150px;font-size:13px}
+.addrow label.hasta{display:none}.addbar.ev .addrow label.hasta{display:grid}
+.addrow>button{flex:0 0 auto}
+.addbar .hint{color:var(--ink);opacity:.8}
+.addbar .mas summary{font-size:14px;color:var(--ink);gap:8px}
+.addbar .mas summary::before{width:26px;height:26px;font-size:18px}
+.addbar .masg{display:grid;gap:10px;margin-top:10px}
+.addbar .masg p.evx{display:none}.addbar.ev .masg p.evx{display:block}
+.addbar.ev .masg p.tx{display:none}
+html.avisos .addform.ev label.tx.avx,html.avisos .addform:not(.ev) label.evx.avx{display:none!important}
+.addbar #aRecien:empty{display:none}
+/* día */
+.dia-h{display:flex;align-items:center;gap:18px;margin:0 0 18px}
+.dia-h .dbig{font-family:"Gochi Hand",cursive;font-size:clamp(76px,9vw,110px);line-height:.8}
+.dia-h b{display:block;font-family:"Gochi Hand",cursive;text-transform:uppercase;font-size:30px;font-weight:400;line-height:1}
+.dia-h small{font-size:16px;color:var(--soft);font-weight:600}
+.sheet.today .dbig{color:var(--olive)}
+.dia-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.dia-c{display:grid;gap:6px;align-content:start}
+.dia-c ul.list li{gap:8px;flex-wrap:wrap}
+.dia-c ul.list .grow{flex:1 1 120px;overflow-wrap:anywhere}
+.dia-c .dadd input{font-size:16px;border-bottom-color:var(--line)}
+ul.list li.vacio{color:var(--soft);font-size:15px;border:0;padding:6px 2px}
+ul.list .hr{flex:none}
+/* semana: grilla por hora en la compu, lista por día en el celu */
+.hgrid{display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;background:rgba(255,253,248,.82)}
+.hg-c,.hg-l{border-bottom:1.5px solid var(--ink)}
+button.hg-d{background:transparent;color:var(--ink);border:0;border-left:1px solid var(--line);border-bottom:1.5px solid var(--ink);border-radius:0;min-height:54px;padding:6px 2px;display:grid;justify-items:center;align-content:center;gap:2px}
+.hg-d small{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.hg-d b{font-family:"Gochi Hand",cursive;font-size:24px;font-weight:400;line-height:1;width:34px;height:34px;display:grid;place-content:center;border-radius:50%}
+.hg-d.today b{background:var(--olive);color:var(--cream)}
+.hg-d:hover{background:var(--blush)}
+.hg-l{font-size:11px;font-weight:600;color:var(--soft);padding:6px 4px;text-align:right;line-height:1.1}
+.hg-n{border-left:1px solid var(--line);border-bottom:1.5px solid var(--ink);padding:2px 4px 2px;min-height:44px;display:flex;flex-direction:column;min-width:0}
+.hg-n ul.list li{font-size:12.5px;line-height:1.25;padding:3px 0;gap:4px;flex-wrap:nowrap;align-items:flex-start;border-bottom:1px dashed var(--line)}
+.hg-n ul.list .grow{flex:1 1 auto;overflow-wrap:anywhere}
+.hg-n .chk{width:18px;height:18px;min-height:18px;border-width:1.5px;border-radius:5px;flex:none}
+.hg-n .chk:checked::after{font-size:11px}
+.hg-n button.x{min-height:20px;min-width:20px;padding:0 2px;font-size:11px;opacity:.55}
+.hg-n .hr{font-size:11px;padding:1px 4px}
+.hg-n .dadd input{font-size:13px}
+.hg-h{position:relative;height:var(--hh)}
+.hg-h span{position:absolute;right:6px;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--soft)}
+.hg-h span:first-child{transform:none}.hg-h span:last-child{transform:translateY(-100%)}
+.hg-col{position:relative;height:var(--hh);border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hpx) - 1px),var(--line) calc(var(--hpx) - 1px),var(--line) var(--hpx))}
+.hg-col.today,.hg-n.today{background-color:rgba(205,210,184,.28)}
+button.hb{position:absolute;display:block;overflow:hidden;text-align:left;font-size:12px;font-weight:500;line-height:1.2;padding:2px 5px;border-radius:6px;border:1.5px solid var(--ink);min-height:0;color:var(--ink);background:#d9ccf2;white-space:normal;overflow-wrap:anywhere}
+button.hb.ta{background:var(--orangeL)}
+button.hb.done{opacity:.55;text-decoration:line-through}
+button.hb b{font-weight:700}
+.swk .swk-g{display:none}
+.dh button.dlink{flex:1 1 auto;justify-content:flex-start;border:0;min-height:36px;padding:0;font-size:inherit;text-align:left}
+/* vision board */
+.vbwrap{background:var(--grid),var(--cream);border-top:10px solid var(--tab)}
+.vbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vbh h2{flex:1 1 auto;margin:0}
+.vb{columns:4 210px;column-gap:20px;padding-top:8px}
+.tile{break-inside:avoid;margin:0 0 20px;position:relative;transform:rotate(var(--r,0deg));display:block}
+.tile.pol{background:#fff;padding:8px 8px 10px;box-shadow:0 2px 0 #d7cbb6,0 8px 16px rgba(0,0,0,.12)}
+.tile.pol::before{content:"";position:absolute;top:-10px;left:50%;width:70px;height:20px;margin-left:-35px;background:rgba(236,143,62,.55);transform:rotate(3deg);z-index:1}
+.tile.pol img{display:block;width:100%;height:auto;max-height:320px;object-fit:cover}
+.tile figcaption{font-family:"Gochi Hand",cursive;font-size:17px;padding-top:4px}
+.tile.frase{padding:24px 16px;border-radius:4px;box-shadow:0 2px 0 rgba(0,0,0,.1),0 8px 16px rgba(0,0,0,.1)}
+.tile.frase p{margin:0;font-family:"Gochi Hand",cursive;font-size:24px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.vbph{display:grid;place-content:center;min-height:140px;width:100%;background:var(--blush);border:1.5px dashed var(--ink);border-radius:4px;color:var(--ink);font-weight:600}
+.tile button.x{position:absolute;top:-10px;right:-10px;z-index:2;background:var(--cream);color:var(--ink);border:1.5px solid var(--ink);border-radius:50%;min-width:32px;min-height:32px;padding:0;opacity:0;transition:opacity .15s}
+.tile:hover button.x,.tile button.x:focus{opacity:1}
+@media(hover:none){.tile button.x{opacity:1}}
+@media(max-width:760px){
+ .agtool{gap:8px}
+ .agtool h2{flex:1 1 100%;text-align:center;font-size:24px}
+ .agtool .seg{flex:1 1 auto}
+ .addbar{padding:10px}
+ .addrow label{flex:1 1 40%}
+ .addbar:not(.open) .addrow>:not(.txt):not(button),.addbar:not(.open) .hint,.addbar:not(.open) .mas{display:none}
+ .addbar:not(.open) .addrow{flex-wrap:nowrap}
+ .addbar:not(.open) .addrow .txt{flex:1 1 auto}
+ .sheet{padding:36px 14px 18px;margin-top:18px}
+ .dia-g{grid-template-columns:minmax(0,1fr);gap:18px}
+ .swk .hgrid{display:none}
+ .swk .swk-g{display:grid}
+ .vb{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;align-items:start}
+ .vb .tile{margin:0 0 14px}
+ .tile button.x{opacity:1;top:-10px;right:-8px;min-width:34px;min-height:34px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+ .tile.frase{padding:18px 10px}
+ .tile.frase p{font-size:19px}
+}
 </style>
 </head>
 <body>
@@ -449,28 +573,34 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
 
  <!-- AGENDA -->
  <section class="view" id="v-agenda">
-  <div class="wkbar agbar">
-   <div class="seg" id="agVista" role="group" aria-label="Ver la agenda"><button type="button" data-v="mes" aria-pressed="true">Mes</button><button type="button" data-v="semana" aria-pressed="false">Semana</button></div>
-   <button type="button" class="ghost" data-act="agHoy">Hoy</button>
-   <button type="button" class="ghost" data-act="agPrev" id="agPrev">Ver el mes anterior</button>
+  <div class="agtool">
+   <h2 class="ht" id="agTit" aria-live="polite"></h2>
+   <div class="seg" id="agVista" role="group" aria-label="Ver la agenda por"><button type="button" data-v="dia" aria-pressed="true">Día</button><button type="button" data-v="semana" aria-pressed="false">Semana</button><button type="button" data-v="mes" aria-pressed="false">Mes</button></div>
+   <div class="agnav"><button type="button" class="ghost" id="agAnt" data-act="agNav" data-n="-1" aria-label="Anterior">‹</button><button type="button" class="ghost" data-act="agHoy">Hoy</button><button type="button" class="ghost" id="agSig" data-act="agNav" data-n="1" aria-label="Siguiente">›</button></div>
   </div>
-  <details class="page solo pinkp agmas" id="aMas">
-   <summary class="ht s">Sumar a la agenda</summary>
-  <form class="addform" data-form="item" id="aForm">
-   <div class="row" style="align-items:center"><span class="note" style="flex:1 1 auto;color:var(--ink)">Para eventos con hora, lugar o invitados, o una prioridad de la semana.</span>
-    <div class="seg" id="aTipo" style="flex:0 0 auto"><button type="button" data-t="tarea" aria-pressed="true">Tarea</button><button type="button" data-t="evento" aria-pressed="false">Evento</button></div></div>
-   <div class="row"><label style="flex:3 1 240px">Qué<input name="texto" id="aTexto" required placeholder="Ej: comprar cartulinas"></label>
-    <label style="flex:1 1 200px">Día<select name="dia" id="aDia"></select></label>
-    <label id="aOtroL" style="display:none">Fecha<input type="date" name="otro" id="aOtro"></label></div>
-   <div class="row evx"><label>Desde<input type="time" name="desde"></label><label>Hasta<input type="time" name="hasta"></label><label style="flex:2 1 220px">Dónde<input name="lugar" placeholder="Dirección o link"></label></div>
-   <div class="evx" style="gap:10px"><label>Invitar por mail (separá con comas)<input name="invitados" type="text" inputmode="email" autocapitalize="off" placeholder="ana@ejemplo.com, juan@ejemplo.com"></label>
-    <label>Notas<textarea name="notas" style="min-height:60px"></textarea></label></div>
-   <div class="row avx"><label class="tx" style="flex:0 1 220px">Avisarme a las (opcional)<input type="time" name="avisoHora"></label>
-    <label class="evx" style="flex:0 1 260px">Avisarme<select name="avisoAntes"><option value="">Sin aviso</option><option value="0">A la hora del evento</option><option value="10">10 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></label></div>
-   <div class="row" style="align-items:center"><button style="flex:0 0 auto">Sumar</button><div id="aRecien" style="flex:1 1 200px"></div></div>
-   <p class="note evx" style="color:var(--ink)">El evento queda en tu agenda. Con “Pasar a Calendar” lo agendás en tu Google Calendar, y Calendar le manda la invitación a cada mail.</p>
+  <form class="addform addbar" data-form="item" id="aForm">
+   <div class="addrow">
+    <input class="txt" name="texto" id="aTexto" required placeholder="Ej: comprar cartulinas" aria-label="Qué" autocomplete="off" enterkeyhint="done">
+    <div class="seg" id="aTipo" role="group" aria-label="Es una"><button type="button" data-t="tarea" aria-pressed="true">Tarea</button><button type="button" data-t="evento" aria-pressed="false">Evento</button></div>
+    <label>Día<input type="date" name="fecha" id="aFecha"></label>
+    <label>Hora<input type="time" name="hora"></label>
+    <label class="hasta">Hasta<input type="time" name="hasta"></label>
+    <button>Agregar</button>
+   </div>
+   <p class="note hint" id="aHint"></p>
+   <details class="agmas mas"><summary class="note">Más opciones</summary>
+    <div class="masg">
+     <label class="evx">Dónde<input name="lugar" placeholder="Dirección o link"></label>
+     <label class="evx">Invitar por mail (separá con comas)<input name="invitados" type="text" inputmode="email" autocapitalize="off" placeholder="ana@ejemplo.com, juan@ejemplo.com"></label>
+     <label class="evx">Notas<textarea name="notas" style="min-height:60px"></textarea></label>
+     <label class="tx avx">Avisarme a las<input type="time" name="avisoHora"></label>
+     <label class="evx avx">Avisarme<select name="avisoAntes"><option value="">Sin aviso</option><option value="0">A la hora del evento</option><option value="10">10 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></label>
+     <p class="note evx" style="color:var(--ink)">El evento queda en tu agenda. Con “Pasar a Calendar” lo agendás en tu Google Calendar, y Calendar le manda la invitación a cada mail.</p>
+     <p class="note tx">Para una prioridad de la semana sin día, anotala en la vista Semana.</p>
+    </div>
+   </details>
+   <div id="aRecien"></div>
   </form>
-  </details>
   <div class="page solo agpend" id="aPendBox" hidden>
    <span class="ht s">Pendientes</span>
    <p class="note">Tareas sin día y las que quedaron de semanas anteriores. Tocá una para ponerle día.</p>
@@ -478,7 +608,6 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
    <button type="button" class="ghost sm" id="aPendHoy" data-act="pasarAtr" style="justify-self:start" hidden>Pasar lo atrasado a hoy</button>
   </div>
   <div id="agBody"></div>
-  <button type="button" class="ghost" id="agMasBtn" data-act="agMas" style="justify-self:center">Ver más días</button>
  </section>
 
  <!-- METAS -->
@@ -514,6 +643,12 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
     <div class="objs" id="mOtros"></div>
     <details class="agmas" id="mLogBox" hidden><summary class="ht s">Logrados (<span id="mLogN">0</span>)</summary><div class="objs" id="mLog" style="margin-top:12px"></div></details>
    </div>
+  </div>
+  <div class="page solo vbwrap">
+   <div class="vbh"><h2 class="ht">Vision board 2027</h2><button type="button" class="ghost sm" data-act="vbFoto">+ Foto</button><button type="button" class="ghost sm" data-act="vbFrase">+ Frase</button></div>
+   <form class="row" id="vbForm" data-form="vbFrase" hidden><input name="t" maxlength="90" required placeholder="Ej: Este año me animo" aria-label="Frase para el vision board" autocomplete="off" enterkeyhint="done"><button>Sumar</button></form>
+   <p class="note" id="vbVacio">Fotos y frases de lo que querés para este año. Tenerlas a la vista ayuda a no perder el rumbo.</p>
+   <div class="vb" id="vbList"></div>
   </div>
   <div class="spread">
    <div class="page l">
@@ -732,7 +867,7 @@ button.sm,.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
   <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="ht" id="tT" style="flex:1 1 auto">Cambiar tarea</span><button type="button" class="x" data-act="tClose" aria-label="Cerrar" style="flex:none">✕</button></div>
   <input name="texto" id="tTexto" required aria-label="Qué" autocomplete="off" enterkeyhint="done">
   <div class="seg" id="tDia" role="group" aria-label="Pasar a"><button type="button" data-d="hoy" aria-pressed="false">Hoy</button><button type="button" data-d="manana" aria-pressed="false">Mañana</button><button type="button" data-d="lunes" aria-pressed="false">Próx. lunes</button><button type="button" data-d="" aria-pressed="false">Sin día</button></div>
-  <label>O elegí la fecha<input type="date" name="fecha" id="tFecha"></label>
+  <div class="row"><label style="flex:2 1 160px">O elegí la fecha<input type="date" name="fecha" id="tFecha"></label><label style="flex:1 1 110px">Hora (opcional)<input type="time" name="hora"></label></div>
   <p class="note" id="tNota" style="color:var(--ink)"></p>
   <label>Objetivo (opcional)<select name="obj" id="tObj"></select></label>
   <div class="row" style="gap:8px"><button>Guardar</button><button type="button" class="ghost" data-act="tBorrar">Borrar</button></div>
