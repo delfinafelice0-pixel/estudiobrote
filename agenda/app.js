@@ -134,14 +134,21 @@ function loginUI(){const u=session&&session.user;
  if(u){$('#loginMsg').textContent='Hola'+(meName?', '+meName:'')+'. Tu agenda es privada y se sincroniza en todos tus dispositivos.';
   $('#enter').disabled=false;$('#enter').textContent='Abrir mi agenda';show('#enter',true);['#gIn','#mailF','#codeF'].forEach(x=>show(x,false));return}
  show('#enter',false);show('#gIn',!!CFG.google);
- if(codeMail){$('#loginMsg').textContent='Te mandé un código a '+codeMail+'. Escribilo acá.';show('#mailF',false);show('#codeF',true,'grid')}
+ if(codeMail){$('#loginMsg').textContent=codeLimited?'Si te llegó un código a '+codeMail+', escribilo acá. Si no llegó, se puede pedir otro en una hora.':'Te mandé un código a '+codeMail+'. Escribilo acá.';show('#mailF',false);show('#codeF',true,'grid')}
  else{$('#loginMsg').textContent='Entrá con tu mail'+(CFG.google?' o con Google':'')+'. Lo que anotes queda guardado solo para vos.';show('#mailF',true,'grid');show('#codeF',false)}}
+let codeT=null,codeLimited=false;
+function codeWait(s){const b=$('#mailF button');const end=Date.now()+s*1000;clearInterval(codeT);
+ const tick=()=>{const r=Math.ceil((end-Date.now())/1000);if(r<=0){clearInterval(codeT);b.disabled=false;b.textContent='Mandarme un código';return}
+  b.disabled=true;b.textContent=r>90?'Probá de nuevo en '+Math.ceil(r/60)+' min':'Probá de nuevo en '+r+' s'};tick();codeT=setInterval(tick,1000)}
 async function sendCode(m){m=(m||'').trim().toLowerCase();if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(m)){toast('Revisá el mail');return}
  const b=$('#mailF button');b.disabled=true;
  try{const {error}=await sb.auth.signInWithOtp({email:m,options:{shouldCreateUser:true}});
-  if(error){toast(/rate|seconds|limit/i.test(error.message||'')?'Esperá un minuto y pedí el código de nuevo.':'No pude mandar el código. Probá de nuevo.');return}
-  codeMail=m;loginUI();setTimeout(()=>{const i=$('#codeF input');if(i)i.focus()},50)}
- catch(e){toast('Sin conexión: no pude mandar el código.')}finally{b.disabled=false}}
+  if(error){const msg=String(error.message||''),sec=+((msg.match(/(\d+)\s*seconds?/)||[])[1]||0);
+   if(sec){codeWait(sec);toast('Ya te mandé un código hace poco. Esperá '+sec+' segundos y pedilo de nuevo.')}
+   else if(error.status===429||/rate|limit/i.test(msg+(error.code||''))){codeWait(3600);codeMail=m;codeLimited=true;loginUI();toast('Se pidieron muchos códigos en la última hora. Si ya te llegó uno, escribilo acá.')}
+   else toast('No pude mandar el código. Probá de nuevo.');return}
+  codeMail=m;codeLimited=false;loginUI();setTimeout(()=>{const i=$('#codeF input');if(i)i.focus()},50)}
+ catch(e){toast('Sin conexión: no pude mandar el código.')}finally{if(!codeT||b.textContent==='Mandarme un código')b.disabled=false}}
 async function checkCode(c){c=(c||'').replace(/\s/g,'');if(!c)return;const b=$('#codeF button');b.disabled=true;
  try{const {error}=await sb.auth.verifyOtp({email:codeMail,token:c,type:'email'});
   if(error)toast('Ese código no anda o se venció. Pedí uno nuevo.');else{codeMail='';$('#codeF input').value=''}}
