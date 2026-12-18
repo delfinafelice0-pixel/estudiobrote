@@ -776,6 +776,11 @@ button.hb b{font-weight:700}
    <div class="page l">
     <div class="row" style="align-items:center"><button class="ghost" data-act="pPrev" style="flex:none" aria-label="Mes anterior">‹</button><h2 class="ht" id="pMes" style="flex:1;text-align:center"></h2><button class="ghost" data-act="pNext" style="flex:none" aria-label="Mes siguiente">›</button></div>
     <div class="big" id="pTot"></div>
+    <form data-form="linea" class="linea" autocomplete="off" style="display:grid;gap:6px">
+     <span class="ht s">Gasto en una línea</span>
+     <div class="row" style="flex-wrap:nowrap;align-items:center"><input name="linea" aria-label="Gasto en una línea" placeholder="Ej: 4500 café" enterkeyhint="done" autocapitalize="off" maxlength="140"><button style="flex:none">Anotar</button></div>
+     <p class="note" id="pLineaNota">Escribí el monto y en qué, en cualquier orden. La categoría sale sola.</p>
+    </form>
     <form data-form="plata" style="display:grid;gap:10px">
      <div class="seg" id="pTipo"><button type="button" data-t="gasto" aria-pressed="true">Gasto</button><button type="button" data-t="ingreso" aria-pressed="false">Ingreso</button><button type="button" data-t="ahorro" aria-pressed="false">Ahorro</button></div>
      <div class="row"><label id="pMontoL">Monto ($)<input name="monto" type="number" inputmode="decimal" min="0" step="0.01" required></label><label>Día<input type="date" name="fecha" id="pFecha"></label></div>
