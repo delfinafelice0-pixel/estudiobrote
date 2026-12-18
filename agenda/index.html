@@ -426,7 +426,7 @@ nav a[href="#ajustes"],#v-ajustes{--tab:var(--gridc)}
 .mk-ficha header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
 .mk-ficha h3{font-family:"Gochi Hand",cursive;font-size:28px;font-weight:400;line-height:1;margin:0}
 .mk-rb{font-size:13px;color:var(--soft);font-weight:600}
-.mk-ficha select{min-height:36px;padding:4px 8px;font-size:14px;font-weight:700;width:auto;flex:none;border:1.5px solid var(--ink);border-radius:999px}
+.mk-ficha select{min-height:40px;padding:4px 8px;font-size:16px;font-weight:700;width:auto;flex:none;border:1.5px solid var(--ink);border-radius:999px}
 .mk-st-aten{background:var(--orangeL)}.mk-st-onb{background:#cfd8f3}.mk-st-ok{background:var(--oliveL)}.mk-st-pausa{background:#e6e0d6}
 .mk-tg{display:flex;gap:8px;align-items:flex-start;background:none;color:var(--ink);padding:0;min-height:44px;border-radius:8px;text-align:left;font-weight:500;flex:1;border:0}
 .mk-car{flex:none;width:30px;height:30px;border:1.5px solid var(--ink);border-radius:50%;display:grid;place-content:center;font-weight:800;margin-top:2px;background:var(--card);transition:transform .15s}
@@ -435,7 +435,7 @@ nav a[href="#ajustes"],#v-ajustes{--tab:var(--gridc)}
 .mk-ct{font-size:13px;color:var(--soft);font-weight:600}
 .mk-ct em{font-style:normal;color:var(--red,#c4452f)}
 .mk-full{display:grid;gap:8px}
-.mk-nota{min-height:38px;padding:6px 10px;font-size:14px;background:var(--blush);border-color:transparent}
+.mk-nota{min-height:40px;padding:6px 10px;font-size:16px;background:var(--blush);border-color:transparent}
 .mk-prog{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--soft)}
 .mk-bar{height:10px;border-radius:999px;background:var(--blush);border:1.2px solid var(--ink);overflow:hidden}
 .mk-bar i{display:block;height:100%;background:var(--olive)}
@@ -450,12 +450,15 @@ nav a[href="#ajustes"],#v-ajustes{--tab:var(--gridc)}
 .mk-qf{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .mk-qadd{flex:1 1 100%;border:0;border-bottom:1.5px dashed var(--line);border-radius:0;background:transparent;min-height:40px;padding:6px 2px}
 .mk-qadd:focus{outline:none;border-bottom-color:var(--ink)}
-.mk-qf input[type=date]{flex:1 1 130px;width:auto;min-height:38px;padding:4px 8px;font-size:14px}
+.mk-qf input[type=date]{flex:1 1 130px;width:auto;min-height:40px;padding:4px 8px;font-size:16px}
 .mk-esp{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
 .mk-esp .chk{width:24px;height:24px;min-height:24px}
 .mk-qf button{min-height:38px;padding:4px 14px}
 .mk-foot{display:flex;justify-content:flex-end}
 .mk-foot .x{min-height:36px;font-size:13px;text-decoration:underline}
+/* celular: los campos en 16px para que el iPhone no haga zoom, y la barra de abajo entra con 8 pestañas */
+@media(max-width:760px){nav a{min-width:0;overflow:hidden;text-overflow:ellipsis}.mk-ficha header{flex-wrap:wrap}.mk-ficha h3{font-size:26px}.mk-cards{gap:26px 14px}}
+@media(max-width:390px){nav a{font-size:11px;letter-spacing:-.01em}nav a::before{width:22px;height:22px}}
 .sheet{position:relative;color-scheme:light;color:var(--ink);background:var(--grid),var(--cream);border-radius:16px;padding:44px 26px 26px;margin-top:22px;box-shadow:0 2px 0 #cdbfa9,0 16px 30px rgba(0,0,0,.13)}
 .sheet::before{content:"";position:absolute;top:-16px;left:18px;right:18px;height:48px;background:var(--coilH) repeat-x 0 0/26px 48px;pointer-events:none}
 /* barra de la agenda */
