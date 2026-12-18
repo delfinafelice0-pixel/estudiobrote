@@ -176,7 +176,7 @@ function boot(){
  loginUI();renderAll();
 }
 function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
- opened=true;$('#cover').classList.add('hide');route();renderAll()}
+ opened=true;$('#cover').classList.add('hide');route();renderAll();gastoAtajo()}
 $('#enter').addEventListener('click',()=>{if(session&&session.user)open('db')});
 $('#gIn').addEventListener('click',()=>{if(sb)signInGoogle()});
 $('#mailF').addEventListener('submit',e=>{e.preventDefault();if(sb)sendCode(e.target.elements.mail.value)});
@@ -253,7 +253,7 @@ let qD='hoy';
 const qDlg=$('#qDlg');
 function dlgOpen(d){if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}}
 function dlgClose(d){if(typeof d.close==='function'&&d.open)d.close();else d.removeAttribute('open')}
-function qOpen(objId){if(!qDlg)return;const f=qDlg.querySelector('form');f.reset();qD='hoy';qSeg();if(typeof qKind==='function')qKind('tarea');
+function qOpen(objId){if(!qDlg)return;const f=qDlg.querySelector('form');f.reset();if(f.elements.qCat)delete f.elements.qCat.dataset.mano;qD='hoy';qSeg();if(typeof qKind==='function')qKind('tarea');
  const act=objActivos();$('#qObj').innerHTML=objOptions(objId||'');$('#qObj').value=objId||'';$('#qObjL').hidden=!act.length;
  dlgOpen(qDlg);$('#qTexto').focus()}
 function qSeg(){$$('#qDia button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===qD))}
@@ -844,22 +844,71 @@ let qK='tarea';
 function qKind(k){qK=['tarea','gasto','comida'].includes(k)?k:'tarea';const f=qDlg.querySelector('form');
  $$('#qKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===qK));
  $('#qT').textContent=qK==='gasto'?'Anotar un gasto':qK==='comida'?'Anotar una comida':'Anotar rápido';
- const ph=qK==='gasto'?'En qué gastaste':qK==='comida'?'Qué comiste':'Qué tenés que hacer';$('#qTexto').placeholder=ph;$('#qTexto').setAttribute('aria-label',ph);
+ const ph=qK==='gasto'?'Ej: 4500 café':qK==='comida'?'Qué comiste':'Qué tenés que hacer';$('#qTexto').placeholder=ph;$('#qTexto').setAttribute('aria-label',ph);
  $('#qDia').style.display=qK==='tarea'?'':'none';f.querySelector('.avx').style.display=qK==='tarea'?'':'none';
  if(qK!=='tarea')$('#qObjL').hidden=true;else $('#qObjL').hidden=!objActivos().length;
  $('#qGasto').style.display=qK==='gasto'?'':'none';$('#qComida').style.display=qK==='comida'?'':'none';
- f.elements.qMonto.required=qK==='gasto';
+ f.elements.qMonto.required=false;
  if(qK==='gasto'&&!f.elements.qCat.options.length)f.elements.qCat.innerHTML=CATS_G.map(c=>`<option>${c}</option>`).join('');
  if(qK==='comida')f.elements.qMomento.value=momentoAhora()}
 $('#qKind').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){qKind(b.dataset.k);$('#qTexto').focus()}});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act=qComida]');if(!b)return;qOpen();qKind('comida')});
 document.addEventListener('submit',async ev=>{const f=ev.target;if(f.dataset.form!=='rapida'||qK==='tarea')return;ev.preventDefault();ev.stopImmediatePropagation();
  const texto=String(f.elements.texto.value||'').trim();if(!texto)return;
- if(qK==='gasto'){const monto=Math.abs(parseFloat(f.elements.qMonto.value));if(!(monto>0)){toast('Poné un monto');return}
+ if(qK==='gasto'){let monto=Math.abs(parseFloat(f.elements.qMonto.value)),desc=texto;
+  if(!(monto>0)){const l=parseLinea(texto);if(l){monto=l.monto;desc=l.desc}}
+  if(!(monto>0)){toast('Poné un monto, por ejemplo: 4500 café');return}
   const cat=CATS_G.includes(f.elements.qCat.value)?f.elements.qCat.value:'Otros';
-  await add('plata',{tipo:'gasto',monto,desc:texto.slice(0,120),cat,fecha:todayS()});qClose();toast('Gasto guardado')}
+  await add('plata',{tipo:'gasto',monto,desc:desc.slice(0,120),cat,fecha:todayS()});qClose();toast('Gasto guardado: '+money(monto)+' en '+cat)}
  else{const o={fecha:todayS(),momento:MOMS.includes(f.elements.qMomento.value)?f.elements.qMomento.value:momentoAhora(),que:texto.slice(0,200),nota:''};if(f.elements.qCasera.checked)o.casera=true;
   await add('comida',o);qClose();toast('Comida anotada')}},true);
+
+/* ---------- gasto en una línea: "4500 café" ----------
+   Saca el monto del texto y elige la categoría: primero la que usaste antes para ese mismo gasto,
+   después la de un gasto parecido, después por palabras conocidas. Si no sabe, Otros. */
+const CAT_KW={Comida:['cafe','super','supermercado','almuerzo','cena','desayuno','merienda','delivery','rappi','pedidosya','verduleria','carniceria','panaderia','kiosco','helado','pizza','sushi','empanadas','comida','dietetica','chino','mercado'],
+ Transporte:['uber','taxi','cabify','didi','nafta','sube','colectivo','subte','tren','peaje','estacionamiento','remis','combustible'],
+ Casa:['alquiler','expensas','luz','gas','agua','internet','wifi','limpieza','abl','edesur','edenor','metrogas','aysa','telefono','celular'],
+ Salud:['farmacia','medico','medica','dentista','psicologa','psicologo','terapia','prepaga','remedio','remedios','osde','analisis','kinesio'],
+ Salidas:['bar','cine','teatro','salida','recital','boliche','entrada','entradas','birra','cerveza','vino','tragos'],
+ Ropa:['ropa','zapatillas','remera','jean','zapatos','campera','vestido','malla'],
+ Regalos:['regalo','cumple'],
+ Materiales:['libreria','arcilla','pintura','materiales','papel','ceramica','esmalte','pinceles','lapices']};
+const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const STOP=new Set(['para','con','del','las','los','una','unos','unas','que','por']);
+const palabras=t=>nrm(t).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOP.has(w));
+function parseLinea(t){t=String(t||'').trim();
+ const m=t.match(/(^|\s)\$?\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s?(k|mil)?(?=\s|$)/i);if(!m)return null;
+ let n=m[2];n=/^\d{1,3}(\.\d{3})+/.test(n)?n.replace(/\./g,'').replace(',','.'):n.replace(',','.');
+ let monto=parseFloat(n);if(m[3])monto*=1000;if(!(monto>0))return null;
+ const desc=(t.slice(0,m.index)+' '+t.slice(m.index+m[0].length)).replace(/\s+/g,' ').replace(/^(en|de)\s+/i,'').trim();
+ if(!desc)return null;return {monto:Math.round(monto*100)/100,desc}}
+function guessCat(desc){const d=nrm(desc);if(!d)return 'Otros';
+ const prev=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db')).filter(x=>x.tipo==='gasto'&&x.desc&&CATS_G.includes(x.cat)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+ let h=prev.find(x=>nrm(x.desc)===d);if(h)return h.cat;
+ const ws=palabras(d);if(ws.length){h=prev.find(x=>{const xs=palabras(x.desc);return ws.some(w=>xs.includes(w))});if(h)return h.cat}
+ const toks=d.split(/[^a-z0-9]+/);for(const c in CAT_KW)if(CAT_KW[c].some(k=>toks.includes(k)))return c;
+ return 'Otros'}
+function lineaNota(){const f=document.querySelector('[data-form=linea]');if(!f)return;const l=parseLinea(f.elements.linea.value);
+ $('#pLineaNota').textContent=l?money(l.monto)+' · '+l.desc+' · va a '+guessCat(l.desc):'Escribí el monto y en qué, en cualquier orden. La categoría sale sola.'}
+document.addEventListener('input',ev=>{const t=ev.target;
+ if(t.name==='linea'&&t.form&&t.form.dataset.form==='linea')lineaNota();
+ else if(t.id==='qTexto'&&qK==='gasto'){const l=parseLinea(t.value);const f=qDlg.querySelector('form');
+  f.elements.qMonto.placeholder=l?String(l.monto):'';
+  if(!f.elements.qCat.dataset.mano&&f.elements.qCat.options.length)f.elements.qCat.value=guessCat(l?l.desc:t.value)}});
+document.addEventListener('change',ev=>{const t=ev.target;
+ if(t.name==='qCat')t.dataset.mano='1';
+ else if(t.id==='pCat')t.dataset.mano='1';
+ else if(t.name==='desc'&&t.form&&t.form.dataset.form==='plata'&&pTipo==='gasto'){const sel=$('#pCat');if(!sel.dataset.mano&&t.value.trim())sel.value=guessCat(t.value)}});
+document.addEventListener('submit',async ev=>{const f=ev.target;if(f.dataset.form!=='linea')return;ev.preventDefault();ev.stopImmediatePropagation();
+ const l=parseLinea(f.elements.linea.value);if(!l){toast('Escribí el monto y en qué, por ejemplo: 4500 café');return}
+ const cat=guessCat(l.desc);await add('plata',{tipo:'gasto',monto:l.monto,desc:l.desc.slice(0,120),cat,fecha:todayS()});
+ f.reset();lineaNota();toast('Gasto guardado: '+money(l.monto)+' en '+cat)},true);
+document.addEventListener('submit',ev=>{if(ev.target.dataset.form==='plata')setTimeout(()=>{delete $('#pCat').dataset.mano},0)});
+/* atajo del celu: abre la agenda con ?gasto=4500%20café y deja el gasto listo para tocar Anotar */
+let gastoURL=null;try{const q=new URLSearchParams(location.search);gastoURL=q.get('gasto');if(gastoURL!==null)history.replaceState(null,'',location.pathname+(location.hash||'#plata'))}catch(e){}
+function gastoAtajo(){if(gastoURL===null)return;const t=String(gastoURL).slice(0,140);gastoURL=null;
+ qOpen();qKind('gasto');$('#qTexto').value=t;$('#qTexto').dispatchEvent(new Event('input',{bubbles:true}))}
 
 /* ---------- acciones ---------- */
 const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
