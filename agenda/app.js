@@ -445,7 +445,15 @@ function objTag(t){const o=objById(t.obj);return o?`<span class="tag ob" title="
 function tareaTxt(t){return `<button type="button" class="grow tlink" data-act="tEdit" data-id="${esc(t.id)}" aria-label="Cambiar o mover: ${esc(t.texto)}">${esc(t.texto)}</button>`}
 function tareaLi(t,star){const f=star===true&&!t.hecha,on=t.foco===todayS();
  return `<li class="${t.hecha?'done':''}${f&&on?' foco':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(t.id)}" ${t.hecha?'checked':''} aria-label="Marcar hecha">${t.hora?`<span class="hr">${esc(t.hora)}</span>`:''}${tareaTxt(t)}${objTag(t)}${t.fecha&&t.fecha!==todayS()?`<span class="tag">${esc(fechaCorta(t.fecha))}</span>`:''}${avisoTag(t)}${f?`<button type="button" class="x star" data-act="tFoco" data-id="${esc(t.id)}" aria-pressed="${on}" aria-label="${on?'Sacar del foco de hoy':'Marcar como foco de hoy'}">${on?'★':'☆'}</button>`:''}<button class="x" data-act="del" data-c="tareas" data-id="${esc(t.id)}" aria-label="Borrar">✕</button></li>`}
-function eventoLi(e){const sent=e.enviado;return `<li><span class="grow"><strong>${esc(e.titulo)}</strong><br><span class="muted">${esc(fechaCorta(e.fecha))}${e.desde?' · '+esc(e.desde)+(e.hasta?'–'+esc(e.hasta):''):''}${e.lugar?' · '+esc(e.lugar):''}${e.invitados&&e.invitados.length?' · '+e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''}</span></span>${avisoTag(e)}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar">✕</button></li>`}
+const EV_C=['#9E503E','#B37F57','#959367','#7A8888','#4B2C13'];
+function evColor(e){const k=String(e.id||e.titulo||'');let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return EV_C[h%EV_C.length]}
+const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function eventoLi(e){const d=e.fecha?parse(e.fecha):null,hoy=e.fecha===todayS();
+ const hora=e.desde?esc(e.desde)+(e.hasta?'–'+esc(e.hasta):''):'todo el día';
+ const meta=[e.lugar?esc(e.lugar):'',e.invitados&&e.invitados.length?e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''].filter(Boolean).join(' · ');
+ return `<li class="evcard" style="--c:${evColor(e)}"><span class="evc-top"><span class="evc-day">${d?d.getDate()+' '+MES3[d.getMonth()]:''}</span><span class="evc-dow">${hoy?'hoy':d?DIAS[d.getDay()]:''}</span><span class="evc-tag">${hora}</span></span>`+
+  `<strong class="evc-t">${esc(e.titulo)}</strong>${meta?`<span class="evc-m">${meta}</span>`:''}`+
+  `<span class="evc-a">${avisoTag(e)}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></span></li>`}
 function sumMes(list,y,m){let i=0,g=0;list.forEach(x=>{const d=parse(x.fecha||todayS());if(d.getFullYear()===y&&d.getMonth()===m){x.tipo==='ingreso'?i+=+x.monto:g+=+x.monto}});return{i,g}}
 
 function renderHoy(){const d=new Date();
@@ -593,13 +601,13 @@ function agIdx(){const m={};const g=k=>m[k]||(m[k]={t:[],e:[]});
  Object.values(m).forEach(v=>{v.e.sort((a,b)=>(a.desde||'').localeCompare(b.desde||''));v.t.sort((a,b)=>(a.hecha-b.hecha)||(a.hora||'99').localeCompare(b.hora||'99')||((a.creado||0)-(b.creado||0)))});return m}
 function itemsHTML(v,full,only){if(!v)return'';
  const es=only==='t'?[]:only==='nohr'?v.e.filter(e=>!e.desde):v.e,ts=only==='e'?[]:only==='nohr'?v.t.filter(x=>!x.hora):v.t;
- const ev=es.map(e=>[e.desde||'',`<li class="evi"><span class="hr">${e.desde?esc(e.desde)+(full&&e.hasta?'–'+esc(e.hasta):''):'todo el día'}</span><span class="grow"><strong>${esc(e.titulo)}</strong>${full&&e.lugar?`<br><span class="muted">${esc(e.lugar)}</span>`:''}</span>${full?avisoTag(e)+calBtn(e,'mini','Pasar a Calendar','En Calendar'):''}<button type="button" class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></li>`]);
+ const ev=es.map(e=>[e.desde||'',`<li class="evi" style="--c:${evColor(e)}"><span class="hr">${e.desde?esc(e.desde)+(full&&e.hasta?'–'+esc(e.hasta):''):'todo el día'}</span><span class="grow"><strong>${esc(e.titulo)}</strong>${full&&e.lugar?`<br><span class="muted">${esc(e.lugar)}</span>`:''}</span>${full?avisoTag(e)+calBtn(e,'mini','Pasar a Calendar','En Calendar'):''}<button type="button" class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></li>`]);
  const ta=ts.map(x=>[x.hecha?'~':x.hora||'99',`<li class="${x.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(x.id)}" ${x.hecha?'checked':''} aria-label="Marcar hecha: ${esc(x.texto)}">${x.hora?`<span class="hr">${esc(x.hora)}</span>`:''}${tareaTxt(x)}${full?objTag(x)+avisoTag(x):''}<button type="button" class="x" data-act="del" data-c="tareas" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.texto)}">✕</button></li>`]);
  return ev.concat(ta).map((o,i)=>[o,i]).sort((p,q)=>p[0][0].localeCompare(q[0][0])||p[1]-q[1]).map(o=>o[0][1]).join('')}
 const VACIO={e:'Nada agendado este día.',t:'Nada para hacer todavía.'};
 const hmin=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null};
 function hcolHTML(v){if(!v)return'';const it=[];
- v.e.forEach(e=>{const a=hmin(e.desde);if(a===null)return;let b=hmin(e.hasta);if(b===null||b<=a)b=a+60;it.push({a,b,h:`<button type="button" class="hb ev" data-act="agDia" data-d="${esc(e.fecha)}" title="${esc(e.titulo)}"><b>${esc(e.desde)}</b> ${esc(e.titulo)}</button>`})});
+ v.e.forEach(e=>{const a=hmin(e.desde);if(a===null)return;let b=hmin(e.hasta);if(b===null||b<=a)b=a+60;it.push({a,b,h:`<button type="button" class="hb ev" style="--c:${evColor(e)}" data-act="agDia" data-d="${esc(e.fecha)}" title="${esc(e.titulo)}"><b>${esc(e.desde)}</b> ${esc(e.titulo)}</button>`})});
  v.t.forEach(x=>{const a=hmin(x.hora);if(a===null)return;it.push({a,b:a+30,h:`<button type="button" class="hb ta${x.hecha?' done':''}" data-act="tEdit" data-id="${esc(x.id)}" title="${esc(x.texto)}"><b>${esc(x.hora)}</b> ${esc(x.texto)}</button>`})});
  it.sort((p,q)=>p.a-q.a);const lanes=[];it.forEach(o=>{let i=lanes.findIndex(f=>f<=o.a);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=o.b;o.l=i});
  const n=Math.max(1,lanes.length),lo=HINI*60,hi=HFIN*60;
