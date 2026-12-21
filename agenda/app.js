@@ -176,7 +176,7 @@ function boot(){
  loginUI();renderAll();
 }
 function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
- opened=true;$('#cover').classList.add('hide');route();renderAll();gastoAtajo()}
+ opened=true;$('#cover').classList.add('hide');route();renderAll();atajoAbrir()}
 $('#enter').addEventListener('click',()=>{if(session&&session.user)open('db')});
 $('#gIn').addEventListener('click',()=>{if(sb)signInGoogle()});
 $('#mailF').addEventListener('submit',e=>{e.preventDefault();if(sb)sendCode(e.target.elements.mail.value)});
@@ -790,7 +790,7 @@ function renderPlata(){const y=pM.getFullYear(),m=pM.getMonth();$('#pMes').textC
   const po=$('#pObj');if(document.activeElement!==po){const v=po.value;po.innerHTML=objOptions(v);po.value=objById(v)?v:''}
   $('#pConL').style.display=pTipo==='gasto'&&pes&&f.elements.compartir.checked&&mode==='db'?'grid':'none';if(document.activeElement!==f.elements.con&&!f.elements.con.value)f.elements.con.value=(S.perfil.compartirCon||[]).join(', ')}
  const cs=pTipo==='ingreso'?CATS_I:CATS_G;if($('#pCat').dataset.t!==pTipo){$('#pCat').innerHTML=cs.map(c=>`<option>${c}</option>`).join('');$('#pCat').dataset.t=pTipo}
- renderPlataExtra()}
+ renderPlataExtra();renderPlataCal();renderRecordar()}
 
 function monthKeys(){const out=[];const d=new Date();d.setDate(1);const start=d.getFullYear()<2027?new Date(d):new Date(d.getFullYear(),0,1);
  const end=new Date(Math.max(2027,new Date().getFullYear()),11,1);for(const x=new Date(start);x<=end;x.setMonth(x.getMonth()+1))out.push(x.getFullYear()+'-'+pad(x.getMonth()+1));return out}
@@ -841,31 +841,31 @@ function renderHoyMas(){const box=$('#hoyMas');if(!box)return;const t=todayS(),d
   return `<div><p class="note" style="color:var(--ink);margin-bottom:4px"><b>${esc(corto(o.texto,40))}</b> · ${esc(numFmt(o,v))} de ${esc(numFmt(o,+o.meta))}</p><div class="prog" role="img" aria-label="${pct}%"><i style="width:${pct}%;background:var(--orange)"></i></div></div>`}).join('')}</div>`}
  if(box._h!==h){box.innerHTML=h;box._h=h}}
 let qK='tarea';
-function qKind(k){qK=['tarea','gasto','comida'].includes(k)?k:'tarea';const f=qDlg.querySelector('form');
+function qKind(k){qK=['tarea','gasto','ingreso','comida'].includes(k)?k:'tarea';const f=qDlg.querySelector('form');const plata=qK==='gasto'||qK==='ingreso';
  $$('#qKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===qK));
- $('#qT').textContent=qK==='gasto'?'Anotar un gasto':qK==='comida'?'Anotar una comida':'Anotar rápido';
- const ph=qK==='gasto'?'Ej: 4500 café':qK==='comida'?'Qué comiste':'Qué tenés que hacer';$('#qTexto').placeholder=ph;$('#qTexto').setAttribute('aria-label',ph);
+ $('#qT').textContent=qK==='gasto'?'Anotar un gasto':qK==='ingreso'?'Anotar un ingreso':qK==='comida'?'Anotar una comida':'Anotar rápido';
+ const ph=qK==='gasto'?'Ej: 4500 café':qK==='ingreso'?'Ej: 50000 diseño para Pump':qK==='comida'?'Qué comiste':'Qué tenés que hacer';$('#qTexto').placeholder=ph;$('#qTexto').setAttribute('aria-label',ph);
  $('#qDia').style.display=qK==='tarea'?'':'none';f.querySelector('.avx').style.display=qK==='tarea'?'':'none';
  if(qK!=='tarea')$('#qObjL').hidden=true;else $('#qObjL').hidden=!objActivos().length;
- $('#qGasto').style.display=qK==='gasto'?'':'none';$('#qComida').style.display=qK==='comida'?'':'none';
+ $('#qGasto').style.display=plata?'':'none';$('#qComida').style.display=qK==='comida'?'':'none';
  f.elements.qMonto.required=false;
- if(qK==='gasto'&&!f.elements.qCat.options.length)f.elements.qCat.innerHTML=CATS_G.map(c=>`<option>${c}</option>`).join('');
+ if(plata&&f.elements.qCat.dataset.t!==qK){f.elements.qCat.innerHTML=(qK==='ingreso'?CATS_I:CATS_G).map(c=>`<option>${c}</option>`).join('');f.elements.qCat.dataset.t=qK;delete f.elements.qCat.dataset.mano}
  if(qK==='comida')f.elements.qMomento.value=momentoAhora()}
 $('#qKind').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){qKind(b.dataset.k);$('#qTexto').focus()}});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act=qComida]');if(!b)return;qOpen();qKind('comida')});
 document.addEventListener('submit',async ev=>{const f=ev.target;if(f.dataset.form!=='rapida'||qK==='tarea')return;ev.preventDefault();ev.stopImmediatePropagation();
  const texto=String(f.elements.texto.value||'').trim();if(!texto)return;
- if(qK==='gasto'){let monto=Math.abs(parseFloat(f.elements.qMonto.value)),desc=texto;
+ if(qK==='gasto'||qK==='ingreso'){let monto=Math.abs(parseFloat(f.elements.qMonto.value)),desc=texto;
   if(!(monto>0)){const l=parseLinea(texto);if(l){monto=l.monto;desc=l.desc}}
-  if(!(monto>0)){toast('Poné un monto, por ejemplo: 4500 café');return}
-  const cat=CATS_G.includes(f.elements.qCat.value)?f.elements.qCat.value:'Otros';
-  await add('plata',{tipo:'gasto',monto,desc:desc.slice(0,120),cat,fecha:todayS()});qClose();toast('Gasto guardado: '+money(monto)+' en '+cat)}
+  if(!(monto>0)){toast(qK==='ingreso'?'Poné un monto, por ejemplo: 50000 sueldo':'Poné un monto, por ejemplo: 4500 café');return}
+  const CS=qK==='ingreso'?CATS_I:CATS_G,cat=CS.includes(f.elements.qCat.value)?f.elements.qCat.value:'Otros';
+  await add('plata',{tipo:qK,monto,desc:desc.slice(0,120),cat,fecha:todayS()});qClose();toast((qK==='ingreso'?'Ingreso guardado: ':'Gasto guardado: ')+money(monto)+' en '+cat)}
  else{const o={fecha:todayS(),momento:MOMS.includes(f.elements.qMomento.value)?f.elements.qMomento.value:momentoAhora(),que:texto.slice(0,200),nota:''};if(f.elements.qCasera.checked)o.casera=true;
   await add('comida',o);qClose();toast('Comida anotada')}},true);
 
-/* ---------- gasto en una línea: "4500 café" ----------
-   Saca el monto del texto y elige la categoría: primero la que usaste antes para ese mismo gasto,
-   después la de un gasto parecido, después por palabras conocidas. Si no sabe, Otros. */
+/* ---------- gasto o ingreso en una línea: "4500 café", "+50000 sueldo" ----------
+   Saca el monto del texto y elige la categoría: primero la que usaste antes para lo mismo,
+   después la de algo parecido, después por palabras conocidas. Si no sabe, Otros. */
 const CAT_KW={Comida:['cafe','super','supermercado','almuerzo','cena','desayuno','merienda','delivery','rappi','pedidosya','verduleria','carniceria','panaderia','kiosco','helado','pizza','sushi','empanadas','comida','dietetica','chino','mercado'],
  Transporte:['uber','taxi','cabify','didi','nafta','sube','colectivo','subte','tren','peaje','estacionamiento','remis','combustible'],
  Casa:['alquiler','expensas','luz','gas','agua','internet','wifi','limpieza','abl','edesur','edenor','metrogas','aysa','telefono','celular'],
@@ -874,41 +874,87 @@ const CAT_KW={Comida:['cafe','super','supermercado','almuerzo','cena','desayuno'
  Ropa:['ropa','zapatillas','remera','jean','zapatos','campera','vestido','malla'],
  Regalos:['regalo','cumple'],
  Materiales:['libreria','arcilla','pintura','materiales','papel','ceramica','esmalte','pinceles','lapices']};
+const CAT_KW_I={Sueldo:['sueldo','salario','aguinaldo','recibo'],Ventas:['venta','ventas','vendi','tienda','pedido'],
+ 'Trabajos extra':['cliente','proyecto','freelance','factura','honorarios','diseno','pauta','campana','asesoria','consultoria']};
 const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 const STOP=new Set(['para','con','del','las','los','una','unos','unas','que','por']);
 const palabras=t=>nrm(t).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOP.has(w));
-function parseLinea(t){t=String(t||'').trim();
- const m=t.match(/(^|\s)\$?\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s?(k|mil)?(?=\s|$)/i);if(!m)return null;
- let n=m[2];n=/^\d{1,3}(\.\d{3})+/.test(n)?n.replace(/\./g,'').replace(',','.'):n.replace(',','.');
- let monto=parseFloat(n);if(m[3])monto*=1000;if(!(monto>0))return null;
+const ING_RE=/^(ingreso|ingresos|cobre|cobro|cobré|entro|entró)\s+/i;
+function parseLinea(t){t=String(t||'').trim();let tipo='gasto';
+ if(ING_RE.test(t)){tipo='ingreso';t=t.replace(ING_RE,'')}
+ const m=t.match(/(^|\s)(\+)?\s?\$?\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s?(k|mil)?(?=\s|$)/i);if(!m)return null;
+ if(m[2])tipo='ingreso';
+ let n=m[3];n=/^\d{1,3}(\.\d{3})+/.test(n)?n.replace(/\./g,'').replace(',','.'):n.replace(',','.');
+ let monto=parseFloat(n);if(m[4])monto*=1000;if(!(monto>0))return null;
  const desc=(t.slice(0,m.index)+' '+t.slice(m.index+m[0].length)).replace(/\s+/g,' ').replace(/^(en|de)\s+/i,'').trim();
- if(!desc)return null;return {monto:Math.round(monto*100)/100,desc}}
-function guessCat(desc){const d=nrm(desc);if(!d)return 'Otros';
- const prev=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db')).filter(x=>x.tipo==='gasto'&&x.desc&&CATS_G.includes(x.cat)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+ if(!desc)return null;return {tipo,monto:Math.round(monto*100)/100,desc}}
+function guessCat(desc,tipo){const ing=tipo==='ingreso',CS=ing?CATS_I:CATS_G,KW=ing?CAT_KW_I:CAT_KW;const d=nrm(desc);if(!d)return 'Otros';
+ const prev=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db')).filter(x=>x.tipo===(ing?'ingreso':'gasto')&&x.desc&&CS.includes(x.cat)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
  let h=prev.find(x=>nrm(x.desc)===d);if(h)return h.cat;
  const ws=palabras(d);if(ws.length){h=prev.find(x=>{const xs=palabras(x.desc);return ws.some(w=>xs.includes(w))});if(h)return h.cat}
- const toks=d.split(/[^a-z0-9]+/);for(const c in CAT_KW)if(CAT_KW[c].some(k=>toks.includes(k)))return c;
+ const toks=d.split(/[^a-z0-9]+/);for(const c in KW)if(KW[c].some(k=>toks.includes(k)))return c;
  return 'Otros'}
+const LINEA_AYUDA='Monto y en qué, en cualquier orden. Con + adelante es un ingreso. La categoría sale sola.';
 function lineaNota(){const f=document.querySelector('[data-form=linea]');if(!f)return;const l=parseLinea(f.elements.linea.value);
- $('#pLineaNota').textContent=l?money(l.monto)+' · '+l.desc+' · va a '+guessCat(l.desc):'Escribí el monto y en qué, en cualquier orden. La categoría sale sola.'}
+ $('#pLineaNota').textContent=l?(l.tipo==='ingreso'?'Ingreso · ':'Gasto · ')+money(l.monto)+' · '+l.desc+' · va a '+guessCat(l.desc,l.tipo):LINEA_AYUDA}
 document.addEventListener('input',ev=>{const t=ev.target;
  if(t.name==='linea'&&t.form&&t.form.dataset.form==='linea')lineaNota();
- else if(t.id==='qTexto'&&qK==='gasto'){const l=parseLinea(t.value);const f=qDlg.querySelector('form');
+ else if(t.id==='qTexto'&&(qK==='gasto'||qK==='ingreso')){const l=parseLinea(t.value);const f=qDlg.querySelector('form');
   f.elements.qMonto.placeholder=l?String(l.monto):'';
-  if(!f.elements.qCat.dataset.mano&&f.elements.qCat.options.length)f.elements.qCat.value=guessCat(l?l.desc:t.value)}});
+  if(!f.elements.qCat.dataset.mano&&f.elements.qCat.options.length)f.elements.qCat.value=guessCat(l?l.desc:t.value,qK)}});
 document.addEventListener('change',ev=>{const t=ev.target;
  if(t.name==='qCat')t.dataset.mano='1';
  else if(t.id==='pCat')t.dataset.mano='1';
- else if(t.name==='desc'&&t.form&&t.form.dataset.form==='plata'&&pTipo==='gasto'){const sel=$('#pCat');if(!sel.dataset.mano&&t.value.trim())sel.value=guessCat(t.value)}});
+ else if(t.name==='desc'&&t.form&&t.form.dataset.form==='plata'&&(pTipo==='gasto'||pTipo==='ingreso')){const sel=$('#pCat');if(!sel.dataset.mano&&t.value.trim())sel.value=guessCat(t.value,pTipo)}});
 document.addEventListener('submit',async ev=>{const f=ev.target;if(f.dataset.form!=='linea')return;ev.preventDefault();ev.stopImmediatePropagation();
  const l=parseLinea(f.elements.linea.value);if(!l){toast('Escribí el monto y en qué, por ejemplo: 4500 café');return}
- const cat=guessCat(l.desc);await add('plata',{tipo:'gasto',monto:l.monto,desc:l.desc.slice(0,120),cat,fecha:todayS()});
- f.reset();lineaNota();toast('Gasto guardado: '+money(l.monto)+' en '+cat)},true);
+ const cat=guessCat(l.desc,l.tipo);await add('plata',{tipo:l.tipo,monto:l.monto,desc:l.desc.slice(0,120),cat,fecha:todayS()});
+ f.reset();lineaNota();toast((l.tipo==='ingreso'?'Ingreso guardado: ':'Gasto guardado: ')+money(l.monto)+' en '+cat)},true);
 document.addEventListener('submit',ev=>{if(ev.target.dataset.form==='plata')setTimeout(()=>{delete $('#pCat').dataset.mano},0)});
-/* atajo del celu: abre la agenda con ?gasto=4500%20café y deja el gasto listo para tocar Anotar */
-let gastoURL=null;try{const q=new URLSearchParams(location.search);gastoURL=q.get('gasto');if(gastoURL!==null)history.replaceState(null,'',location.pathname+(location.hash||'#plata'))}catch(e){}
-function gastoAtajo(){if(gastoURL===null)return;const t=String(gastoURL).slice(0,140);gastoURL=null;
- qOpen();qKind('gasto');$('#qTexto').value=t;$('#qTexto').dispatchEvent(new Event('input',{bubbles:true}))}
+/* atajo del celu: abre la agenda con ?gasto=4500%20café o ?ingreso=50000%20sueldo y deja todo listo para tocar Anotar */
+let atajoURL=null;try{const q=new URLSearchParams(location.search);const g=q.get('gasto'),i=q.get('ingreso');
+ if(g!==null||i!==null){atajoURL={k:i!==null&&g===null?'ingreso':'gasto',t:i!==null&&g===null?i:g};history.replaceState(null,'',location.pathname+(location.hash||'#plata'))}}catch(e){}
+function atajoAbrir(){if(!atajoURL)return;const {k,t}=atajoURL;atajoURL=null;
+ qOpen();qKind(k);$('#qTexto').value=String(t||'').slice(0,140);$('#qTexto').dispatchEvent(new Event('input',{bubbles:true}))}
+
+/* ---------- Plata: el mes día por día ---------- */
+let pDia='';
+const plataMias=()=>S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));
+const montoCorto=n=>n>=1e6?'$'+(Math.round(n/1e5)/10).toLocaleString('es-AR')+'M':n>=1e4?'$'+Math.round(n/1e3)+'k':n>=1e3?'$'+(Math.round(n/100)/10).toLocaleString('es-AR')+'k':'$'+Math.round(n);
+function renderPlataCal(){const box=$('#pCal');if(!box)return;const y=pM.getFullYear(),m=pM.getMonth();
+ const pre=y+'-'+String(m+1).padStart(2,'0')+'-';if(pDia&&!pDia.startsWith(pre))pDia='';
+ const por={};plataMias().forEach(x=>{const f=x.fecha||'';if(!f.startsWith(pre))return;const o=por[f]||(por[f]={g:0,n:0,i:0});o.n++;
+  if(x.tipo==='gasto'&&!esUSD(x))o.g+=+x.monto||0;else if(x.tipo==='ingreso'&&!esUSD(x))o.i+=+x.monto||0});
+ const dias=new Date(y,m+1,0).getDate(),hoy=todayS(),mx=Math.max(0,...Object.values(por).map(o=>o.g));
+ const off=(new Date(y,m,1).getDay()+6)%7;let h=['L','M','M','J','V','S','D'].map(d=>`<b>${d}</b>`).join('')+'<i></i>'.repeat(off);
+ let conDato=0,pasados=0;
+ for(let d=1;d<=dias;d++){const k=pre+String(d).padStart(2,'0'),o=por[k],fut=k>hoy;if(!fut)pasados++;if(o)conDato++;
+  const lv=o&&o.g>0&&mx>0?Math.min(3,1+Math.floor(o.g/mx*2.999)):0;
+  const cls=['pc-d',fut?'fut':'',k===hoy?'hoy':'',o?'reg':'vac',lv?'g'+lv:'',o&&!o.g&&o.i?'solo-i':'',k===pDia?'sel':''].filter(Boolean).join(' ');
+  const lbl=d+' de '+MESES[m]+': '+(o?(o.g?'gastaste '+money(o.g):'sin gastos')+(o.i?', ingresó '+money(o.i):''):fut?'todavía no llegó':'nada anotado');
+  h+=`<button type="button" class="${cls}" data-pdia="${k}" aria-label="${esc(lbl)}" aria-pressed="${k===pDia}"><span>${d}</span><small>${o&&o.g?montoCorto(o.g):o?'·':''}</small></button>`}
+ box.innerHTML=h;
+ const esMes=hoy.startsWith(pre);$('#pCalNota').textContent=(esMes||hoy>pre)?'Anotaste algo '+conDato+' de '+pasados+' días'+(esMes?' hasta hoy':'')+'. Más oscuro, más gasto. En blanco, días sin nada anotado.':'Este mes todavía no empezó.';
+ const dl=$('#pCalDia');if(!pDia){dl.innerHTML='';dl.hidden=true;return}
+ const items=plataMias().filter(x=>x.fecha===pDia).sort((a,b)=>(a.tipo>b.tipo?1:-1));const dd=parse(pDia);
+ dl.hidden=false;dl.innerHTML=`<p class="note" style="color:var(--ink)"><b>${esc(DIAS[dd.getDay()]+' '+dd.getDate())}</b>${items.length?'':' · no anotaste nada este día'}</p>`+
+  (items.length?'<ul class="list">'+items.map(x=>`<li><span class="grow">${esc(x.desc||'')}<br><span class="muted">${esc(x.tipo==='ahorro'?'Ahorro':x.cat||'')}${x.cuotas>1?' · '+x.cuotas+' cuotas':''}</span></span><span class="amt">${x.tipo==='ingreso'?'+':x.tipo==='gasto'?'−':''}${esUSD(x)?usd(x.monto):money(x.monto)}</span></li>`).join('')+'</ul>':'')}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pdia]');if(!b)return;pDia=pDia===b.dataset.pdia?'':b.dataset.pdia;renderPlataCal()});
+
+/* ---------- aviso diario si no anotaste gastos ----------
+   Se guarda en el perfil (plata.recordar). Lo manda la función agenda-avisos de Supabase a la hora elegida,
+   solo si ese día no hay ningún gasto anotado. */
+function renderRecordar(){const box=$('#pRec');if(!box)return;const r=plataCfg().recordar||{},f=box.querySelector('form');
+ if(document.activeElement!==f.elements.hora)f.elements.hora.value=r.hora||'21:00';f.elements.on.checked=!!r.on;
+ let txt;if(mode!=='db')txt='Funciona en tu cuenta, no en el modo prueba.';
+ else if(!avisosOk())txt='Para que te llegue, falta conectar los avisos en Supabase. Te pasé los pasos.';
+ else if(!pushSub)txt=isIOS&&!standalone()?'Activá los avisos desde la agenda instalada en tu pantalla de inicio (Ajustes > Avisos).':'Activá los avisos en Ajustes para que te llegue a este dispositivo.';
+ else txt=r.on?'Si a las '+(r.hora||'21:00')+' no anotaste ningún gasto, te llega un aviso.':'Te llega un aviso a esa hora solo los días sin gastos anotados.';
+ $('#pRecNota').textContent=txt}
+document.addEventListener('change',ev=>{const f=ev.target.form;if(!f||f.dataset.form!=='recordar')return;
+ const hora=/^\d{2}:\d{2}$/.test(f.elements.hora.value)?f.elements.hora.value:'21:00',on=f.elements.on.checked;
+ setPlata({recordar:{on,hora}});toast(on?'Listo: te aviso a las '+hora+' si no anotaste gastos':'Aviso diario apagado')});
+document.addEventListener('submit',ev=>{if(ev.target.dataset.form==='recordar'){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 
 /* ---------- acciones ---------- */
 const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;

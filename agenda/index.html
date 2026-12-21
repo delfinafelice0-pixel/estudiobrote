@@ -117,6 +117,15 @@ li.done .grow{text-decoration:line-through;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 
 /* calendario */
+.pcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pcal b{font-size:12px;text-align:center;color:var(--soft);font-weight:600}
+.pc-d{all:unset;box-sizing:border-box;aspect-ratio:1;border-radius:8px;display:grid;place-content:center;text-align:center;background:var(--card);border:1.5px solid var(--line);cursor:pointer;line-height:1.1;min-width:0}
+.pc-d span{font-weight:600;font-size:14px}.pc-d small{font-size:10px;color:var(--soft);min-height:11px}
+.pc-d.vac{background:transparent;border-style:dashed}.pc-d.fut{opacity:.35}
+.pc-d.reg{border-color:var(--oliveL)}.pc-d.solo-i small{color:var(--olive)}
+.pc-d.g1{background:#fbe3cc}.pc-d.g2{background:var(--orangeL)}.pc-d.g3{background:var(--orange)}.pc-d.g3 small{color:var(--ink)}
+.pc-d.hoy{outline:2px solid var(--olive);outline-offset:1px}.pc-d.sel{border-color:var(--ink);border-width:2px}
+.pc-d:focus-visible{outline:2px solid var(--blue)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal b{font-size:12px;text-align:center;color:var(--soft);font-weight:600}
 .cal span{aspect-ratio:1;border-radius:8px;display:grid;place-content:center;font-weight:600;font-size:15px;position:relative;background:var(--card);border:1.5px solid var(--line)}
@@ -777,9 +786,9 @@ button.hb b{font-weight:700}
     <div class="row" style="align-items:center"><button class="ghost" data-act="pPrev" style="flex:none" aria-label="Mes anterior">‹</button><h2 class="ht" id="pMes" style="flex:1;text-align:center"></h2><button class="ghost" data-act="pNext" style="flex:none" aria-label="Mes siguiente">›</button></div>
     <div class="big" id="pTot"></div>
     <form data-form="linea" class="linea" autocomplete="off" style="display:grid;gap:6px">
-     <span class="ht s">Gasto en una línea</span>
-     <div class="row" style="flex-wrap:nowrap;align-items:center"><input name="linea" aria-label="Gasto en una línea" placeholder="Ej: 4500 café" enterkeyhint="done" autocapitalize="off" maxlength="140"><button style="flex:none">Anotar</button></div>
-     <p class="note" id="pLineaNota">Escribí el monto y en qué, en cualquier orden. La categoría sale sola.</p>
+     <span class="ht s">Anotar en una línea</span>
+     <div class="row" style="flex-wrap:nowrap;align-items:center"><input name="linea" aria-label="Anotar en una línea" placeholder="Ej: 4500 café o +50000 sueldo" enterkeyhint="done" autocapitalize="off" maxlength="140"><button style="flex:none">Anotar</button></div>
+     <p class="note" id="pLineaNota">Monto y en qué, en cualquier orden. Con + adelante es un ingreso. La categoría sale sola.</p>
     </form>
     <form data-form="plata" style="display:grid;gap:10px">
      <div class="seg" id="pTipo"><button type="button" data-t="gasto" aria-pressed="true">Gasto</button><button type="button" data-t="ingreso" aria-pressed="false">Ingreso</button><button type="button" data-t="ahorro" aria-pressed="false">Ahorro</button></div>
@@ -803,6 +812,14 @@ button.hb b{font-weight:700}
      <ul class="list" id="pTopes"></ul>
     </details>
     <span class="ht s">Movimientos</span><ul class="list" id="listPlata"></ul>
+    <span class="ht s">El mes día por día</span>
+    <div class="pcal" id="pCal"></div>
+    <p class="note" id="pCalNota"></p>
+    <div id="pCalDia" hidden></div>
+    <div id="pRec"><span class="ht s">Aviso si no anoté gastos</span>
+     <form data-form="recordar" class="row" style="align-items:center"><label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink);flex:1 1 auto"><input type="checkbox" class="chk" name="on"> Avisarme a las</label><input type="time" name="hora" value="21:00" style="flex:none;width:auto" aria-label="Hora del aviso"></form>
+     <p class="note" id="pRecNota"></p>
+    </div>
    </div>
   </div>
   <div class="spread">
@@ -930,7 +947,7 @@ button.hb b{font-weight:700}
 <dialog id="qDlg" aria-labelledby="qT">
  <form class="qform" data-form="rapida">
   <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="ht" id="qT" style="flex:1 1 auto">Anotar rápido</span><button type="button" class="x" data-act="qClose" aria-label="Cerrar" style="flex:none">✕</button></div>
-  <div class="seg" id="qKind" role="group" aria-label="Qué querés anotar"><button type="button" data-k="tarea" aria-pressed="true">Tarea</button><button type="button" data-k="gasto" aria-pressed="false">Gasto</button><button type="button" data-k="comida" aria-pressed="false">Comida</button></div>
+  <div class="seg" id="qKind" role="group" aria-label="Qué querés anotar"><button type="button" data-k="tarea" aria-pressed="true">Tarea</button><button type="button" data-k="gasto" aria-pressed="false">Gasto</button><button type="button" data-k="ingreso" aria-pressed="false">Ingreso</button><button type="button" data-k="comida" aria-pressed="false">Comida</button></div>
   <input name="texto" id="qTexto" required placeholder="Qué tenés que hacer" aria-label="Qué tenés que hacer" autocomplete="off" enterkeyhint="done">
   <div class="row" id="qGasto" style="display:none"><label>Monto ($)<input name="qMonto" type="number" inputmode="decimal" min="0" step="0.01"></label><label>Categoría<select name="qCat"></select></label></div>
   <div class="row" id="qComida" style="display:none;align-items:center"><label>Momento<select name="qMomento"><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Colación</option></select></label><label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" class="chk" name="qCasera"> La hice en casa</label></div>
