@@ -136,6 +136,9 @@ main{margin-left:244px;padding-bottom:96px}
 .tag{display:inline-block;font-size:13px;font-weight:500;line-height:1.45;padding:1px 7px;border-radius:4px;background:var(--gris);color:var(--grisI);width:max-content;max-width:100%;overflow-wrap:anywhere}
 .tag.o{background:var(--secS,var(--oliva));color:var(--secI,var(--olivaI))}
 .tag.ob{background:var(--oliva);color:var(--olivaI);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#avAhora{display:grid;gap:8px}#avAhora[hidden]{display:none}.ava{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--nar);color:var(--narI);border-radius:14px;padding:12px 16px}.ava>div{display:grid;gap:2px;flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.ava b{font-size:18px}.ava small{font-size:15px}.ava button{min-height:46px;flex:0 1 auto}
+.avd{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.avd h2{font-size:26px;line-height:1.2;overflow-wrap:anywhere}.avd [hidden]{display:none!important}#avSi{min-height:62px;font-size:19px}.avd .ghost{min-height:46px}
+button.avb{min-height:0;cursor:pointer;font:inherit;font-size:13px;white-space:normal}button.avl{white-space:normal}html.avisos label.lbl.avins{display:flex!important}
 .tag.av{background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--soft)}
 .tag.rosa{background:var(--rosa);color:var(--rosaI)}.tag.lila{background:var(--lila);color:var(--lilaI)}.tag.oliva{background:var(--oliva);color:var(--olivaI)}.tag.nar{background:var(--nar);color:var(--narI)}.tag.azul{background:var(--azul);color:var(--azulI)}.tag.agua{background:var(--agua);color:var(--aguaI)}.tag.blu{background:var(--blu);color:var(--bluI)}.tag.rojo{background:var(--rojo);color:var(--rojoI)}
 
@@ -981,6 +984,7 @@ button.x,button.star{color:var(--soft)}button.star[aria-pressed=true]{color:#b85
  <section class="view" id="v-hoy">
   <div class="wrap">
    <header class="ph"><span class="pi"></span><div class="tit"><span class="pinta" data-pinta="HOY"></span><h1 id="hoyTitulo"></h1></div></header>
+   <div id="avAhora" hidden></div>
    <div class="props" id="hoyFoco"></div>
    <div class="cols">
     <div class="col">
@@ -1032,8 +1036,9 @@ button.x,button.star{color:var(--soft)}button.star[aria-pressed=true]{color:#b85
       <label class="evx">Dónde<input name="lugar" placeholder="Dirección o link"></label>
       <label class="evx">Invitar por mail (separá con comas)<input name="invitados" type="text" inputmode="email" autocapitalize="off" placeholder="ana@ejemplo.com, juan@ejemplo.com"></label>
       <label class="evx">Notas<textarea name="notas" style="min-height:60px"></textarea></label>
-      <label class="tx avx">Avisarme a las<input type="time" name="avisoHora"></label>
-      <label class="evx avx">Avisarme<select name="avisoAntes"><option value="">Sin aviso</option><option value="0">A la hora del evento</option><option value="10">10 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></label>
+      <label class="lbl avx avins"><input type="checkbox" class="chk" name="insistir" checked> Recordármelo hasta que toque “Listo” (si tiene hora)</label>
+      <label class="tx avx">Sumar otro aviso a las<input type="time" name="avisoHora"></label>
+      <label class="evx avx">Sumar otro aviso<select name="avisoAntes"><option value="">No</option><option value="0">A la hora del evento</option><option value="10">10 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></label>
       <p class="note evx">El evento queda en tu agenda. Con “Pasar a Calendar” lo agendás en tu Google Calendar, y Calendar le manda la invitación a cada mail.</p>
       <p class="note tx">Para una prioridad de la semana sin día, anotala en la vista Semana.</p>
      </div>
@@ -1273,6 +1278,10 @@ button.x,button.star{color:var(--soft)}button.star[aria-pressed=true]{color:#b85
      <button>Guardar</button></form></div>
    <div class="aj"><div><h2>Google Calendar</h2></div><div><p id="calTxt"></p><button class="ghost" id="calCon" data-act="calCon" style="display:none">Conectar Google Calendar</button></div></div>
    <div class="aj" id="avBox" hidden><div><h2>Avisos en este dispositivo</h2></div><div><p id="avTxt"></p><div class="row"><button type="button" class="ghost" id="avOn" data-act="avOn">Activar avisos</button><button type="button" class="ghost" id="avTest" data-act="avTest">Probar con un aviso en un minuto</button><button type="button" class="x" id="avOff" data-act="avOff">Desactivar en este dispositivo</button></div></div></div>
+   <div class="aj" hidden><div><h2>Recordatorios</h2><p class="note">Para todo lo que agendás con hora.</p></div>
+    <form data-form="avcfg"><label>Avisarme<select name="antes"><option value="15">15 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option></select></label>
+     <label>Y repetirlo<select name="cada"><option value="5">Cada 5 minutos</option><option value="10">Cada 10 minutos</option><option value="15">Cada 15 minutos</option><option value="30">Cada 30 minutos</option><option value="0">No repetir</option></select></label>
+     <p class="note">Se repite hasta la hora de inicio o hasta que toques “Listo, no recordar más”.</p></form></div>
    <div class="aj"><div><h2>Privacidad</h2></div><div><p id="privTxt"></p><div class="row"><button class="ghost" data-act="lock" type="button">Cerrar la agenda</button><button class="ghost" id="logout" data-act="logout" type="button" style="display:none">Salir de mi cuenta</button></div></div></div>
    
   </div>
@@ -1325,13 +1334,14 @@ button.x,button.star{color:var(--soft)}button.star[aria-pressed=true]{color:#b85
  </form>
 </dialog>
 <dialog id="anDlg" aria-labelledby="anT"><div id="anBox"></div></dialog>
+<dialog id="avDlg" aria-labelledby="avT"><div class="avd"><p class="note" id="avCuando"></p><h2 id="avT"></h2><button type="button" id="avSi" data-av="si">Listo, no recordar más</button><p id="avNota"></p><button type="button" class="ghost" id="avOtra" data-av="otra" hidden>Volver a recordármelo</button><button type="button" class="ghost" id="avX" data-av="cerrar">Cerrar</button></div></dialog>
 <dialog id="cDlg" aria-labelledby="cTxt"><form method="dialog"><p id="cTxt"></p><div class="row"><button type="button" class="ghost" id="cNo">Cancelar</button><button type="button" id="cOk">Borrar</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="js/hojas-datos.js?v=16"></script>
-<script src="js/store.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/hojas-datos.js?v=17"></script>
+<script src="js/store.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
 </body>
 </html>
