@@ -15,9 +15,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600;700&family=Gochi+Hand&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.fondo=localStorage.getItem('agenda-fondo')||'crema'}catch(e){}</script>
 <style>
-:root{color-scheme:light dark;
---desk:light-dark(#ece6db,#2b2724);--deskInk:light-dark(#1f1c1c,#f3eee6);
+:root{color-scheme:light;
+--desk:#ece6db;--deskInk:#1f1c1c;
 --pink:#f1b7cb;--blush:#f7dede;--olive:#8b956f;--oliveL:#cdd2b8;--orange:#ec8f3e;--orangeL:#f6c193;--blue:#3a56d4;--cream:#fbf8f1;--gridc:#e7e0d1;
 --ink:#1f1c1c;--soft:#5e5752;--line:#d6ccbb;--card:#fffdf8;--bg:#fffdf8;--dark:#1f1c1c;
 --p1:var(--pink);--p2:var(--blush);--p3:var(--orangeL);--p4:var(--oliveL);--p5:var(--olive);--p6:#cfd8f3;
@@ -25,7 +26,8 @@
 --coilH:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='48'%3E%3Ccircle cx='15' cy='9' r='4.5' fill='%23cfc5b3'/%3E%3Ccircle cx='15' cy='39' r='4.5' fill='%23cfc5b3'/%3E%3Cpath d='M16 7 C 1 12, 1 36, 13 41' stroke='%23413c38' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
 --argyle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='200'%3E%3Cpolygon points='80,0 140,100 80,200 20,100' fill='%238b956f'/%3E%3Cpolygon points='0,0 60,0 0,100' fill='%23f6d6d6'/%3E%3Cpolygon points='160,0 100,0 160,100' fill='%23f6d6d6'/%3E%3Cpolygon points='0,200 60,200 0,100' fill='%23f6d6d6'/%3E%3Cpolygon points='160,200 100,200 160,100' fill='%23f6d6d6'/%3E%3C/svg%3E");
 --grid:linear-gradient(var(--gridc) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--gridc) 1px,transparent 1px) 0 0/22px 22px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-fondo=rosa]{--desk:#f3d5dd}:root[data-fondo=lavanda]{--desk:#e3daf3}:root[data-fondo=salvia]{--desk:#dde2cc}:root[data-fondo=celeste]{--desk:#d9e2f4}
+:root[data-fondo=oscuro]{--desk:#2b2724;--deskInk:#f3eee6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--desk);color:var(--deskInk);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;font-weight:400}
@@ -643,7 +645,29 @@ label.pa-av{display:flex;align-items:center;gap:10px;color:var(--ink)}
  .qbox.paso .v{font-size:24px}
  .an-ru{font-size:15px}.an-n{gap:4px}
 }
+/* todos los días en Hoy */
+.diario{display:grid;gap:8px;background:var(--card);border:1.5px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:3px 3px 0 var(--ink)}
+.dqh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dqm{width:30px;height:30px;border:2px solid var(--ink);border-radius:7px;flex:none;display:grid;place-content:center;font-weight:800;font-size:17px}
+.dqm.ok{background:var(--olive);border-color:var(--olive);color:var(--cream)}
+ul.list li.dq{align-items:flex-start;flex-wrap:nowrap}
+ul.list li.dq>.grow{display:grid;gap:8px;justify-items:start}
+li.dq>.grow>b{line-height:30px}
+ul.list li.dq>.grow>small{margin-top:-8px}
+li.dq .an-add{width:100%}
+li.dq .dqc{flex-wrap:wrap}.dqc select{flex:0 1 130px;width:auto}.dqc input{flex:1 1 130px!important}
+.dql{color:var(--ink);text-decoration:underline!important;text-underline-offset:3px;min-height:36px!important;font-size:15px!important}
+.dqp{display:grid;gap:12px;width:100%;border-top:1.5px dashed var(--line);padding-top:10px}
+.dqd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+.dqd .an-add{grid-column:1/-1;grid-row:2}
+/* fondo elegido */
+.fondos button{display:inline-flex;gap:8px;align-items:center}
+.fondos i{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+:root[data-fondo=oscuro] .page.solo:not(.vbwrap):not(.anc):not(.pinkp){background:var(--grid),var(--cream)}
+.agtool .ghost{color:var(--deskInk);border-color:var(--deskInk)}
+.agtool .seg button[aria-pressed=true],.fab{border:1.5px solid var(--cream)}
 </style>
+
 </head>
 <body>
 
@@ -688,7 +712,6 @@ label.pa-av{display:flex;align-items:center;gap:10px;color:var(--ink)}
     <div style="display:flex;align-items:end;gap:14px;flex-wrap:wrap"><span class="dnum" id="hoyNum"></span><span class="ht" id="hoyMes" style="padding-bottom:10px"></span></div>
     <div class="qbox paso" id="hoyPaso"></div>
     <div class="qbox foco" id="hoyFoco"></div>
-    <div id="hoyHabBox" hidden style="display:grid;gap:6px"><span class="ht s">Hábitos de hoy</span><ul class="list" id="hoyHab"></ul></div>
     <div class="qbox"><span class="tag o" id="hoyWk"></span><span class="v" id="hoyQ"></span></div>
     <div class="qbox" style="background:var(--blush)"><span class="tag">Tip creativo de la semana</span><span class="v" style="font-size:21px" id="hoyT"></span></div>
     <span class="ht s" style="margin-top:6px">Foto del día</span>
@@ -696,7 +719,9 @@ label.pa-av{display:flex;align-items:center;gap:10px;color:var(--ink)}
    </div>
    <div class="page r">
     <div class="strip"></div>
-    <span class="ht">Para hoy</span>
+    <span class="ht" id="hoyTit">Para hoy</span>
+    <div id="hoyHabBox" class="diario"><div class="dqh"><span class="ht s">Todos los días</span><span class="tag" id="hoyDiaN"></span></div><ul class="list" id="hoyHab"></ul>
+     <details class="agmas"><summary class="note">Sumar algo de todos los días</summary><form data-form="diaria"><div class="an-add"><input name="nombre" required maxlength="80" placeholder="Ej: tomar agua, o ¿cómo dormí?" aria-label="Algo de todos los días" autocomplete="off" enterkeyhint="done"><button class="sm">Sumar</button></div><p class="note">Si lo escribís como pregunta, te deja un renglón para contestar. Para cambiarlos o borrarlos, andá a <a href="#metas">Metas</a>.</p></form></details></div>
     <form class="row" data-form="tareaHoy"><input name="texto" placeholder="Anotá una tarea" required aria-label="Nueva tarea"><button>Sumar</button></form>
     <p class="note" id="hoyFocoTip"></p>
     <ul class="list" id="hoyTareas"></ul>
@@ -894,9 +919,10 @@ label.pa-av{display:flex;align-items:center;gap:10px;color:var(--ink)}
     <div class="pcal" id="pCal"></div>
     <p class="note" id="pCalNota"></p>
     <div id="pCalDia" hidden></div>
-    <div id="pRec"><span class="ht s">Aviso si no anoté gastos</span>
-     <form data-form="recordar" class="row" style="align-items:center"><label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink);flex:1 1 auto"><input type="checkbox" class="chk" name="on"> Avisarme a las</label><input type="time" name="hora" value="21:00" style="flex:none;width:auto" aria-label="Hora del aviso"></form>
+    <div id="pRec"><span class="ht s">Preguntarme por los gastos</span>
+     <form data-form="recordar" class="row" style="align-items:center"><label style="display:flex;flex-direction:row;align-items:center;gap:10px;color:var(--ink);flex:0 0 auto"><input type="checkbox" class="chk" name="on"> Avisarme</label><select name="cada" style="flex:1 1 160px;width:auto" aria-label="Cada cuánto"><option value="6">Cada 6 horas</option><option value="0">Una vez, si no anoté</option></select><input type="time" name="hora" value="21:00" style="flex:none;width:auto" aria-label="Hora del aviso"></form>
      <p class="note" id="pRecNota"></p>
+     <button type="button" class="sm" id="pRecOn" data-act="avOn" style="margin-top:8px" hidden>Activar avisos</button>
     </div>
    </div>
   </div>
@@ -998,6 +1024,8 @@ label.pa-av{display:flex;align-items:center;gap:10px;color:var(--ink)}
    <form class="page l" data-form="perfil">
     <h2 class="ht">Tu agenda</h2>
     <label>Cómo querés que diga la tapa<input name="nombre" placeholder="Delfina"></label>
+    <span class="ht s">Color de fondo</span>
+    <div class="seg fondos" id="fondos" role="group" aria-label="Color de fondo"></div>
     <span class="ht s">Tu panel</span>
     <label>Nombre del panel<input name="panelNombre" placeholder="Mi panel"></label>
     <label>Link (tiene que empezar con https://)<input name="panelUrl" type="url" placeholder="https://"></label>

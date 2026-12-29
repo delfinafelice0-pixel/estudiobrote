@@ -35,8 +35,8 @@ const CATS_G=['Comida','Casa','Transporte','Materiales','Salidas','Salud','Ropa'
 const CATS_I=['Sueldo','Ventas','Trabajos extra','Otros'];
 
 /* ---------- datos ---------- */
-const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[],marcas:[],marcasPend:[],plan:[],pasos:[]};
-const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos','marcas','marcasPend','plan','pasos'];
+const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[],marcas:[],marcasPend:[],plan:[],pasos:[],dias:[]};
+const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos','marcas','marcasPend','plan','pasos','dias'];
 let mode='none',db=null,sb=null,session=null,uid=null,base=null,meName='',email='';
 const CFG=window.AGENDA_CONFIG||{};
 const supaOk=()=>!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&window.AgendaStore);
@@ -175,7 +175,7 @@ function boot(){
  sb.auth.onAuthStateChange((ev,s)=>{clearTimeout(slow);setTimeout(()=>onSession(ev,s),0)});
  loginUI();renderAll();
 }
-function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend','plan','pasos'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
+function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend','plan','pasos','dias'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
  opened=true;$('#cover').classList.add('hide');route();renderAll();atajoAbrir()}
 $('#enter').addEventListener('click',()=>{if(session&&session.user)open('db')});
 $('#gIn').addEventListener('click',()=>{if(sb)signInGoogle()});
@@ -226,7 +226,7 @@ async function avOn(){if(pushBusy)return;pushBusy=true;renderAvisos();
   const r=await navigator.serviceWorker.ready;const key=b64u(vapidKey);let s=await r.pushManager.getSubscription();
   try{if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
   catch(e){if(s)await s.unsubscribe();s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
-  try{await pushGuardar(s)}catch(e){toast(/agenda_push|relation|schema cache|404/i.test((e&&e.message)||'')?'Falta preparar los avisos en Supabase (mirá la guía).':'No pude guardar este dispositivo. Probá de nuevo.');return}
+  try{await pushGuardar(s)}catch(e){toast(/agenda_push|relation|schema cache|404/i.test((e&&e.message)||'')?'Los avisos todavía no están conectados.':'No pude guardar este dispositivo. Probá de nuevo.');return}
   pushSub=s;toast('Listo: los avisos llegan a este dispositivo.')}
  catch(e){toast('No pude activar los avisos en este dispositivo.')}
  finally{pushBusy=false;renderAvisos()}}
@@ -240,13 +240,13 @@ function renderAvisos(){const box=$('#avBox');if(!box)return;
  document.documentElement.classList.toggle('avisos',avisosOk());
  box.hidden=mode!=='db';if(box.hidden)return;
  let txt='',on=false,test=false,off=false;
- if(!vapidKey)txt=vapidChecked?'Los avisos todavía no están conectados: falta preparar la parte de Supabase (está en la guía).':'Revisando…';
+ if(!vapidKey)txt=vapidChecked?'Los avisos todavía no están conectados: cuando lo estén, vas a poder activarlos acá.':'Revisando…';
  else if(!pushApi())txt=isIOS&&!standalone()?'En el iPhone y el iPad los avisos funcionan cuando abrís la agenda desde su ícono en la pantalla de inicio. Abrila desde ahí y activalos.':'Este navegador no puede recibir avisos.';
  else if(!pushChecked)txt='Revisando…';
  else if(pushSub&&Notification.permission==='granted'){txt='Los avisos están activos en este dispositivo. Te llegan aunque la app esté cerrada.';test=true;off=true}
  else if(Notification.permission==='denied')txt='Los avisos están bloqueados para esta app. Se activan desde la configuración del dispositivo, en Notificaciones.';
- else{txt='Cuando le ponés un aviso a una tarea o un evento, te llega una notificación a la hora, aunque la app esté cerrada.'+(isIOS&&!standalone()?' En el iPhone y el iPad, activalos desde la app instalada en la pantalla de inicio.':'');on=!(isIOS&&!standalone())}
- $('#avTxt').textContent=txt;$('#avOn').hidden=!on;$('#avOn').disabled=pushBusy;$('#avOn').textContent=pushBusy?'Activando…':'Activar avisos';$('#avTest').hidden=!test;$('#avOff').hidden=!off}
+ else{txt='Te llegan la pregunta por los gastos y los avisos que les pongas a tareas y eventos aunque la app esté cerrada.'+(isIOS&&!standalone()?' En el iPhone y el iPad, activalos desde la app instalada en la pantalla de inicio.':'');on=!(isIOS&&!standalone())}
+ $('#avTxt').textContent=txt;$('#avOn').hidden=!on;$('#avOn').disabled=pushBusy;$('#avOn').textContent=pushBusy?'Activando…':'Activar avisos';$('#avTest').hidden=!test;$('#avOff').hidden=!off;renderRecordar()}
 
 /* ---------- carga rápida ---------- */
 let qD='hoy';
@@ -470,7 +470,7 @@ function renderHoy(){const d=new Date();
  const all=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const s=sumMesPesos(all,d.getFullYear(),d.getMonth());
  $('#hoyPlata').innerHTML=`<div><small>Ingresos</small><strong>${money(s.i)}</strong></div><div><small>Gastos</small><strong>${money(s.g)}</strong></div><div><small>Saldo</small><strong>${money(s.i-s.g)}</strong></div>`}
 
-function renderHoyFoco(){const box=$('#hoyFoco');if(!box)return;const pal=(S.perfil.palabra||'').trim(),fo=enFoco(),dias=semDias(),t=todayS();
+function renderHoyFoco(){const box=$('#hoyFoco');if(!box)return;const pal=(S.perfil.palabra||'').trim(),fo=enFoco();
  let h=`<span class="tag o">Tu foco</span>`;
  if(pal)h+=`<span class="v">${esc(pal)}</span>`;
  if(fo.length)h+=`<ul class="olist">${fo.map(o=>{const p=objProg(o);return `<li><span>${esc(o.texto)}${hitoHoy(o)?`<small>${hitoHoy(o).t}: ${esc(hitoHoy(o).v)}</small>`:''}</span>${p.n?`<span class="tag">${p.h}/${p.n}</span>`:''}</li>`}).join('')}</ul>`;
@@ -479,10 +479,7 @@ function renderHoyFoco(){const box=$('#hoyFoco');if(!box)return;const pal=(S.per
  {const x=anTxt();if(!x.listo)h+=`<button type="button" class="sm" data-act="anOpen" style="justify-self:start">${x.sigue?'Seguir diseñando tu '+ANIO:'Diseñar tu '+ANIO}</button>`;
   else{const n=new Date(),ult=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();if(n.getDate()<=3||n.getDate()>=ult-1)h+=`<p class="note" style="color:var(--ink)">Buen momento para mirar cómo viene: <a href="#meses">balance del mes</a>${[0,3,6,9].includes(n.getMonth())&&n.getDate()<=3||[2,5,8,11].includes(n.getMonth())&&n.getDate()>3?' y <a href="#metas">metas del trimestre</a>':''}.</p>`}}
  if(box._h!==h){box.innerHTML=h;box._h=h}
- const hb=$('#hoyHab'),hbox=$('#hoyHabBox');hbox.hidden=!S.habitos.length;
- const hh=S.habitos.slice().sort((a,b)=>(a.creado||0)-(b.creado||0)).map(x=>{const on=!!(x.hechos&&x.hechos[t]);const n=habCuenta(x,dias);
-  return `<li class="${on?'done':''}"><input type="checkbox" class="chk" data-act="hTog" data-id="${esc(x.id)}" data-d="${t}" ${on?'checked':''} aria-label="Hecho hoy: ${esc(x.nombre)}"><span class="grow">${esc(x.nombre)}${!on&&habFrio(x)?`<small>Para retomarlo${x.mini?', alcanza con '+esc(x.mini):', hacé la versión más corta'}</small>`:habDet(x)?`<small>${esc(habDet(x))}</small>`:''}</span><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)} esta semana</span></li>`}).join('');
- if(hb._h!==hh){hb.innerHTML=hh;hb._h=hh}}
+ renderDiario()}
 
 /* ---------- metas con número: cuánto, para cuándo, de dónde sale, y cuándo y dónde lo hago ----------
    Un objetivo puede tener meta (número), unidad ('USD', '$' o un texto), fuente ('manual', 'ahorro' o 'caseras'),
@@ -526,7 +523,7 @@ function objCard(o){const p=objProg(o);const pct=p.n?Math.round(p.h/p.n*100):0;
   `<div class="row" style="gap:6px"><button type="button" class="ghost sm" data-act="oTarea" data-id="${esc(o.id)}">+ Tarea</button><button type="button" class="ghost sm" data-act="oFoco" data-id="${esc(o.id)}" aria-pressed="${!!o.foco}">${o.foco?'Sacar del foco':'Poner en foco'}</button><button type="button" class="ghost sm" data-act="oHecho" data-id="${esc(o.id)}">Lo logré</button><button type="button" class="x" data-act="del" data-c="objetivos" data-id="${esc(o.id)}" aria-label="Borrar ${esc(o.texto)}">✕</button></div></div>`}
 function habCard(x){const dias=semDias(),t=todayS(),n=habCuenta(x,dias),o=objById(x.obj);
  return `<div class="hab"><div class="hh"><b>${esc(x.nombre)}</b><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)}</span><button type="button" class="x" data-act="del" data-c="habitos" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">✕</button></div>${o?`<span class="tag ob">${esc(corto(o.texto,40))}</span>`:''}${habDet(x)?`<p class="note">${esc(habDet(x))}</p>`:''}`+
-  `<div class="hdots">${dias.map((s,i)=>{const on=!!(x.hechos&&x.hechos[s]);return `<button type="button" class="hd${s===t?' hoy':''}" data-act="hTog" data-id="${esc(x.id)}" data-d="${s}" aria-pressed="${on}" ${s>t?'disabled':''} aria-label="${DCORTO[i]} ${+s.slice(8)}: ${on?'hecho':'sin hacer'}">${DCORTO[i]}</button>`}).join('')}</div>${habForm(x)}</div>`}
+  `<div class="hdots">${dias.map((s,i)=>{const on=!!(x.hechos&&x.hechos[s]);return `<button type="button" class="hd${s===t?' hoy':''}" data-act="hTog" data-id="${esc(x.id)}" data-d="${s}" aria-pressed="${on}" ${s>t?'disabled':''} aria-label="${DCORTO[i]} ${+s.slice(8)}: ${on?'hecho':'sin hacer'}">${DCORTO[i]}</button>`}).join('')}</div>${esPreg(x)&&Object.keys(x.resp||{}).length?`<details class="agmas"><summary class="note" style="cursor:pointer">Mis respuestas</summary><ul class="list" style="margin-top:8px">${Object.keys(x.resp).sort().reverse().slice(0,14).map(k=>`<li><span class="tag">${esc(fechaCorta(k))}</span><span class="grow">${esc(x.resp[k])}</span></li>`).join('')}</ul></details>`:''}${habForm(x)}</div>`}
 /* vision board: fotos y frases del año, guardadas en tu perfil (las fotos van aparte, como las demás) */
 const VBC=['var(--pink)','var(--oliveL)','var(--orangeL)','#d9ccf2','#cfd8f3','var(--blush)'];
 function vbList(){return Array.isArray(S.perfil.vision)?S.perfil.vision:[]}
@@ -822,7 +819,7 @@ function renderCal(){const el=$('#calTxt');if(!el)return;
  if(!calApi()){el.textContent=mode==='db'?'Los eventos se abren en Google Calendar con todo cargado y los guardás ahí.':'En modo prueba los eventos se abren en Google Calendar con un link.';$('#calCon').style.display='none';return}
  const t=calTokGet();el.textContent=t?'Google Calendar está conectado. Los eventos se agendan directo y Calendar manda las invitaciones.':'Google Calendar se conecta la primera vez que pasás un evento. Google pide volver a confirmar más o menos cada hora de uso.';
  $('#calCon').style.display=t?'none':'inline-flex'}
-function renderAjustes(){renderCal();renderAvisos();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
+function renderAjustes(){renderFondo();renderCal();renderAvisos();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
  $('#privTxt').textContent=mode==='db'?'Entraste con '+(email||'tu cuenta')+'. Todo lo que anotás es privado: lo único que ven otras personas son los gastos que compartís con su mail.':'Estás en modo prueba: los datos quedan solo en este navegador y no se sincronizan.'}
 
 function renderAll(){const n=nombre();$('#coverName').textContent=n?'de '+n:'de puño y letra';
@@ -931,39 +928,42 @@ function atajoAbrir(){if(!atajoURL)return;const {k,t}=atajoURL;atajoURL=null;
 let pDia='';
 const plataMias=()=>S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));
 const montoCorto=n=>n>=1e6?'$'+(Math.round(n/1e5)/10).toLocaleString('es-AR')+'M':n>=1e4?'$'+Math.round(n/1e3)+'k':n>=1e3?'$'+(Math.round(n/100)/10).toLocaleString('es-AR')+'k':'$'+Math.round(n);
-function renderPlataCal(){const box=$('#pCal');if(!box)return;const y=pM.getFullYear(),m=pM.getMonth();
+function renderPlataCal(fuerza){const box=$('#pCal');if(!box)return;const y=pM.getFullYear(),m=pM.getMonth();
  const pre=y+'-'+String(m+1).padStart(2,'0')+'-';if(pDia&&!pDia.startsWith(pre))pDia='';
  const por={};plataMias().forEach(x=>{const f=x.fecha||'';if(!f.startsWith(pre))return;const o=por[f]||(por[f]={g:0,n:0,i:0});o.n++;
   if(x.tipo==='gasto'&&!esUSD(x))o.g+=+x.monto||0;else if(x.tipo==='ingreso'&&!esUSD(x))o.i+=+x.monto||0});
  const dias=new Date(y,m+1,0).getDate(),hoy=todayS(),mx=Math.max(0,...Object.values(por).map(o=>o.g));
  const off=(new Date(y,m,1).getDay()+6)%7;let h=['L','M','M','J','V','S','D'].map(d=>`<b>${d}</b>`).join('')+'<i></i>'.repeat(off);
  let conDato=0,pasados=0;
- for(let d=1;d<=dias;d++){const k=pre+String(d).padStart(2,'0'),o=por[k],fut=k>hoy;if(!fut)pasados++;if(o)conDato++;
+ for(let d=1;d<=dias;d++){const k=pre+String(d).padStart(2,'0'),o=por[k],fut=k>hoy,cero=!o&&sinGasto(k);if(!fut)pasados++;if(o||cero)conDato++;
   const lv=o&&o.g>0&&mx>0?Math.min(3,1+Math.floor(o.g/mx*2.999)):0;
-  const cls=['pc-d',fut?'fut':'',k===hoy?'hoy':'',o?'reg':'vac',lv?'g'+lv:'',o&&!o.g&&o.i?'solo-i':'',k===pDia?'sel':''].filter(Boolean).join(' ');
-  const lbl=d+' de '+MESES[m]+': '+(o?(o.g?'gastaste '+money(o.g):'sin gastos')+(o.i?', ingresó '+money(o.i):''):fut?'todavía no llegó':'nada anotado');
-  h+=`<button type="button" class="${cls}" data-pdia="${k}" aria-label="${esc(lbl)}" aria-pressed="${k===pDia}"><span>${d}</span><small>${o&&o.g?montoCorto(o.g):o?'·':''}</small></button>`}
+  const cls=['pc-d',fut?'fut':'',k===hoy?'hoy':'',o||cero?'reg':'vac',lv?'g'+lv:'',o&&!o.g&&o.i?'solo-i':'',k===pDia?'sel':''].filter(Boolean).join(' ');
+  const lbl=d+' de '+MESES[m]+': '+(o?(o.g?'gastaste '+money(o.g):'sin gastos')+(o.i?', ingresó '+money(o.i):''):cero?'no gastaste':fut?'todavía no llegó':'nada anotado');
+  h+=`<button type="button" class="${cls}" data-pdia="${k}" aria-label="${esc(lbl)}" aria-pressed="${k===pDia}"><span>${d}</span><small>${o&&o.g?montoCorto(o.g):cero?'$0':o?'·':''}</small></button>`}
  box.innerHTML=h;
- const esMes=hoy.startsWith(pre);$('#pCalNota').textContent=(esMes||hoy>pre)?'Anotaste algo '+conDato+' de '+pasados+' días'+(esMes?' hasta hoy':'')+'. Más oscuro, más gasto. En blanco, días sin nada anotado.':'Este mes todavía no empezó.';
- const dl=$('#pCalDia');if(!pDia){dl.innerHTML='';dl.hidden=true;return}
+ const esMes=hoy.startsWith(pre);$('#pCalNota').textContent=(esMes||hoy>pre)?'Anotaste algo '+conDato+' de '+pasados+' días'+(esMes?' hasta hoy':'')+'. Más oscuro, más gasto. En blanco, días sin nada anotado: tocá uno para completarlo.':'Este mes todavía no empezó.';
+ const dl=$('#pCalDia');if(!fuerza&&dl.dataset.f===pDia&&dl.contains(document.activeElement)&&document.activeElement.matches('input'))return;dl.dataset.f=pDia;if(!pDia){dl.innerHTML='';dl.hidden=true;return}
  const items=plataMias().filter(x=>x.fecha===pDia).sort((a,b)=>(a.tipo>b.tipo?1:-1));const dd=parse(pDia);
- dl.hidden=false;dl.innerHTML=`<p class="note" style="color:var(--ink)"><b>${esc(DIAS[dd.getDay()]+' '+dd.getDate())}</b>${items.length?'':' · no anotaste nada este día'}</p>`+
+ dl.hidden=false;dl.innerHTML=`<p class="note" style="color:var(--ink)"><b>${esc(DIAS[dd.getDay()]+' '+dd.getDate())}</b>${items.length?'':sinGasto(pDia)?' · no gastaste':pDia>hoy?'':' · todavía sin anotar'}</p>`+(pDia<=hoy?gastoCampo(pDia)+(items.some(x=>x.tipo==='gasto')?'':sinGasto(pDia)?diB('Sacar “no gasté”','nocero',`data-f="${pDia}"`,'ghost sm'):diB('No gasté','cero',`data-f="${pDia}"`,'ghost sm')):'')+
   (items.length?'<ul class="list">'+items.map(x=>`<li><span class="grow">${esc(x.desc||'')}<br><span class="muted">${esc(x.tipo==='ahorro'?'Ahorro':x.cat||'')}${x.cuotas>1?' · '+x.cuotas+' cuotas':''}</span></span><span class="amt">${x.tipo==='ingreso'?'+':x.tipo==='gasto'?'−':''}${esUSD(x)?usd(x.monto):money(x.monto)}</span></li>`).join('')+'</ul>':'')}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pdia]');if(!b)return;pDia=pDia===b.dataset.pdia?'':b.dataset.pdia;renderPlataCal()});
 
 /* ---------- aviso diario si no anotaste gastos ----------
    Se guarda en el perfil (plata.recordar). Lo manda la función agenda-avisos de Supabase a la hora elegida,
    solo si ese día no hay ningún gasto anotado. */
-function renderRecordar(){const box=$('#pRec');if(!box)return;const r=plataCfg().recordar||{},f=box.querySelector('form');
- if(document.activeElement!==f.elements.hora)f.elements.hora.value=r.hora||'21:00';f.elements.on.checked=!!r.on;
+// cada: 6 = a las 9, 15 y 21; 0 = una vez por día a la hora elegida. Mientras no se elige, cada 6 horas (igual que en la función).
+const recCfg=()=>{const r=plataCfg().recordar;return r&&'cada' in r?r:{on:true,cada:6,hora:r&&r.hora}};
+function renderRecordar(){const box=$('#pRec');if(!box)return;const r=recCfg(),f=box.querySelector('form');
+ if(document.activeElement!==f.elements.hora)f.elements.hora.value=r.hora||'21:00';f.elements.on.checked=!!r.on;if(document.activeElement!==f.elements.cada)f.elements.cada.value=r.cada===6?'6':'0';f.elements.hora.hidden=r.cada===6;
  let txt;if(mode!=='db')txt='Funciona en tu cuenta, no en el modo prueba.';
- else if(!avisosOk())txt='Para que te llegue, falta conectar los avisos en Supabase. Te pasé los pasos.';
- else if(!pushSub)txt=isIOS&&!standalone()?'Activá los avisos desde la agenda instalada en tu pantalla de inicio (Ajustes > Avisos).':'Activá los avisos en Ajustes para que te llegue a este dispositivo.';
+ else if(!avisosOk())txt='Los avisos todavía no están conectados. Cuando lo estén, se activan desde acá en tu celular.';
+ else if(!pushSub)txt=isIOS&&!standalone()?'En el iPhone, abrí la agenda desde su ícono en la pantalla de inicio y activá los avisos desde ahí.':'Para que te llegue a este dispositivo, tocá Activar avisos.';
+ else if(r.cada===6)txt=r.on?'Te pregunta a las 9, a las 15 y a las 21 si tuviste algún gasto. El día que marcás “Hoy no gasté”, no insiste.':'Está apagado. Prendido, pregunta a las 9, a las 15 y a las 21.';
  else txt=r.on?'Si a las '+(r.hora||'21:00')+' no anotaste ningún gasto, te llega un aviso.':'Te llega un aviso a esa hora solo los días sin gastos anotados.';
- $('#pRecNota').textContent=txt}
+ $('#pRecNota').textContent=txt;$('#pRecOn').hidden=!(avisosOk()&&!pushSub&&pushApi()&&!(isIOS&&!standalone())&&Notification.permission!=='denied')}
 document.addEventListener('change',ev=>{const f=ev.target.form;if(!f||f.dataset.form!=='recordar')return;
- const hora=/^\d{2}:\d{2}$/.test(f.elements.hora.value)?f.elements.hora.value:'21:00',on=f.elements.on.checked;
- setPlata({recordar:{on,hora}});toast(on?'Listo: te aviso a las '+hora+' si no anotaste gastos':'Aviso diario apagado')});
+ const hora=/^\d{2}:\d{2}$/.test(f.elements.hora.value)?f.elements.hora.value:'21:00',on=f.elements.on.checked,cada=f.elements.cada.value==='6'?6:0;
+ setPlata({recordar:{on,hora,cada}});toast(on&&cada?'Listo: a las 9, 15 y 21':on?'Listo: te aviso a las '+hora+' si no anotaste gastos':'Aviso de gastos apagado')});
 document.addEventListener('submit',ev=>{if(ev.target.dataset.form==='recordar'){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 
 /* ---------- mi año: las preguntas para diseñar 2027 ----------
@@ -1234,6 +1234,75 @@ document.addEventListener('keydown',ev=>{const k=ev.target.dataset&&ev.target.da
 // para el cierre de la semana: pasos hechos y qué fue lo que más frenó
 function paSemana(k,fin){const ps=S.pasos.filter(p=>p.fecha>=k&&p.fecha<=fin),n=ps.filter(p=>p.estado==='hecho').length,c={};ps.forEach(p=>(p.trabas||[]).forEach(t=>c[t.m]=(c[t.m]||0)+1));
  const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0],f=top&&top[1]>1?freno(top[0]):null;return(n?' Pasos chiquitos: '+n+'.':'')+(f?' Lo que más apareció: “'+f[1]+'”. Para probar: '+f[2]:'')}
+
+/* ---------- todos los días: preguntas y hábitos para completar en Hoy ----------
+   “¿Qué comiste?” guarda en Comida y “¿Cuánto gastaste?” en Plata. El resto son tus hábitos de siempre (colección habitos):
+   si el nombre es una pregunta, se contesta con un renglón y la respuesta queda en resp:{'AAAA-MM-DD':texto}.
+   Un día sin gastos se guarda en la colección dias: {id:'AAAA-MM-DD', sinGasto:true}. */
+let di={};
+const sinGasto=f=>S.dias.some(x=>x.id===f&&x.sinGasto);
+const gastosDe=f=>plataMias().filter(x=>x.fecha===f&&x.tipo==='gasto');
+const esPreg=h=>/\?\s*$/.test(h.nombre||'');
+function gastosTxt(t){t=String(t||'').trim();if(!t)return null;
+ const uno=x=>{x=x.trim();return parseLinea(/^\$?\s?[\d.,]+\s?(k|mil)?$/i.test(x)?x+' Gasto':x)};
+ const ps=t.split(/;|\n|,\s+/).filter(x=>x.trim()).map(uno);if(ps.length>1&&ps.every(Boolean))return ps;const u=uno(t);return u?[u]:null}
+// días de los últimos 31 sin nada anotado, del más nuevo al más viejo. Arranca en tu primer registro o donde elegiste empezar.
+function diasVacios(){const hoy=todayS(),l=plataMias();if(!l.length)return[];const con=new Set(l.map(x=>x.fecha)),pri=l.reduce((a,x)=>x.fecha&&x.fecha<a?x.fecha:a,hoy),des=plataCfg().alDia||'',out=[];
+ for(let i=1;i<=31;i++){const d=new Date();d.setDate(d.getDate()-i);const f=ymd(d);if(f<pri||f<des)break;if(!con.has(f)&&!sinGasto(f))out.push(f)}return out}
+const diB=(t,a,x,c)=>`<button type="button" class="${c||'sm'}" data-di="${a}" ${x||''}>${t}</button>`;
+const diM=ok=>`<span class="dqm${ok?' ok':''}" aria-hidden="true">${ok?'✓':''}</span>`;
+function gastoCampo(f,ph){return `<div class="an-add"><input data-dii="g:${f}" value="${esc(di['g:'+f]||'')}" maxlength="200" placeholder="${ph||'Ej: 4500 café'}" aria-label="Cuánto gastaste el ${esc(diaLargo(f))}" autocomplete="off" enterkeyhint="done">${diB('Anotar','g',`data-f="${f}"`)}</div>`}
+function diarioHTML(){const t=todayS(),com=S.comida.filter(c=>c.fecha===t).sort((a,b)=>MOMS.indexOf(a.momento)-MOMS.indexOf(b.momento)),g=gastosDe(t),sg=!g.length&&sinGasto(t),mom=di.mom||momentoAhora();
+ let h=`<li class="dq">${diM(com.length)}<div class="grow"><b>¿Qué comiste?</b>${com.length?`<small>${esc(com.map(c=>c.momento+': '+c.que).join(' · '))}</small>`:''}`+
+  (!com.length||di.otraC?`<div class="an-add dqc"><select data-dii="mom" aria-label="Momento">${MOMS.map(m=>`<option ${m===mom?'selected':''}>${m}</option>`).join('')}</select><input data-dii="com" value="${esc(di.com||'')}" maxlength="200" placeholder="Ej: tarta y ensalada" aria-label="Qué comiste" autocomplete="off" enterkeyhint="done">${diB('Anotar','com')}</div>`:'')+
+  `</div>${com.length&&!di.otraC?diB('+ Otra','otraC','','ghost sm'):''}</li>`;
+ const vac=diasVacios(),ver=di.todos?vac:vac.slice(0,8);
+ h+=`<li class="dq">${diM(g.length||sg)}<div class="grow"><b>¿Cuánto gastaste?</b>${g.length?`<small>${esc(diTotal(g))}</small>`:sg?'<small>Hoy no gastaste</small>':''}`+
+  ((!g.length&&!sg)||di.otraG?gastoCampo(t,'Ej: 4500 café, 12000 súper'):'')+(!g.length&&!sg?diB('Hoy no gasté','cero',`data-f="${t}"`,'ghost sm'):'')+
+  (vac.length?(di.atras?`<div class="dqp"><p class="note">Completá los que te acuerdes, aunque sea aproximado. Los demás los podés dejar.</p>${ver.map(f=>`<div class="dqd"><b>${esc(cap1(fechaCorta(f)))}</b>${gastoCampo(f,'Ej: 8000 súper')}${diB('No gasté','cero',`data-f="${f}"`,'ghost sm')}</div>`).join('')}<div class="row pa-b">${vac.length>ver.length?diB('Ver '+(vac.length-ver.length)+' más','todos','','ghost sm'):''}${diB('Empezar desde hoy','desde','','ghost sm')}${diB('Cerrar','atras','','ghost sm')}</div></div>`:
+   `<button type="button" class="tlink dql" data-di="atras">Completar días anteriores (${vac.length})</button>`):'')+
+  `</div>${di.atras?'':(g.length&&!di.otraG)?diB('+ Otro','otraG','','ghost sm'):sg?diB('Cambiar','nocero',`data-f="${t}"`,'ghost sm'):''}</li>`;
+ const dias=semDias();
+ h+=S.habitos.slice().sort((a,b)=>(a.creado||0)-(b.creado||0)).map(x=>{const on=!!(x.hechos&&x.hechos[t]),n=habCuenta(x,dias),id=esc(x.id),tag=`<span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)} esta semana</span>`,
+   ay=!on&&habFrio(x)?`<small>Para retomarlo${x.mini?', alcanza con '+esc(x.mini):', hacé la versión más corta'}</small>`:habDet(x)?`<small>${esc(habDet(x))}</small>`:'';
+  if(esPreg(x)){const r=(x.resp||{})[t]||'',ed=!on||di.edit===x.id;return `<li class="dq">${diM(on)}<div class="grow"><b>${esc(x.nombre)}</b>${on&&!ed?`<small>${esc(r||'Hecho')}</small>`:ay}${ed?`<div class="an-add"><input data-dii="h:${id}" value="${esc(di['h:'+x.id]??r)}" maxlength="300" placeholder="Escribí tu respuesta" aria-label="${esc(x.nombre)}" autocomplete="off" enterkeyhint="done">${diB('Anotar','resp',`data-id="${id}"`)}</div>`:''}</div>${on&&!ed?diB('Cambiar','edit',`data-id="${id}"`,'ghost sm'):''}</li>`}
+  return `<li class="${on?'done':''}"><input type="checkbox" class="chk" data-act="hTog" data-id="${id}" data-d="${t}" ${on?'checked':''} aria-label="Hecho hoy: ${esc(x.nombre)}"><span class="grow">${esc(x.nombre)}${ay}</span>${tag}</li>`}).join('');
+ return h}
+function diTotal(g){const p=g.filter(x=>!esUSD(x)).reduce((a,x)=>a+(+x.monto||0),0),u=g.filter(esUSD).reduce((a,x)=>a+(+x.monto||0),0);return [p?money(p):'',u?usd(u):''].filter(Boolean).join(' y ')+(g.length>1?' en '+g.length+' gastos':g[0].desc?' · '+g[0].desc:'')}
+function renderDiario(fuerza){const box=$('#hoyHabBox');if(!box)return;
+ // en la compu va arriba de “Para hoy”; en el celular, después del paso del día
+ const ref=esCel()?$('#hoyPaso'):$('#hoyTit');if(box.previousElementSibling!==ref&&!box.contains(document.activeElement))ref.after(box);
+ const a=document.activeElement;if(!fuerza&&a&&box.contains(a)&&a.matches('input:not(.chk),select'))return;
+ const h=diarioHTML(),l=$('#hoyHab');if(l._h!==h){l.innerHTML=h;l._h=h}
+ const t=todayS(),hechos=S.habitos.filter(x=>x.hechos&&x.hechos[t]).length+(S.comida.some(c=>c.fecha===t)?1:0)+(gastosDe(t).length||sinGasto(t)?1:0);$('#hoyDiaN').textContent=hechos+' de '+(S.habitos.length+2)}
+async function diGasto(f,t){const l=gastosTxt(t);if(!l){toast('Poné un monto, por ejemplo: 4500 café');return false}
+ for(const x of l)await add('plata',{tipo:x.tipo,monto:x.monto,desc:x.desc.slice(0,120),cat:guessCat(x.desc,x.tipo),fecha:f});
+ if(sinGasto(f)&&l.some(x=>x.tipo==='gasto'))await del('dias',f);toast(l.length>1?l.length+' anotados':(l[0].tipo==='ingreso'?'Ingreso guardado: ':'Gasto guardado: ')+money(l[0].monto));return true}
+async function diClic(a,b){const f=b.dataset.f,id=b.dataset.id,caja=b.closest('#pCalDia'),pasado=f&&f!==todayS();const listo=sig=>{if(document.activeElement)document.activeElement.blur();setTimeout(()=>{if(caja)renderPlataCal(true);else{renderDiario(true);if(sig){const n=$('#hoyHab .dqd input');if(n)n.focus()}}},30)};
+ if(a==='com'){const q=(di.com||'').trim();if(!q){$('#hoyHab [data-dii=com]').focus();return}const m=MOMS.includes(di.mom)?di.mom:momentoAhora();di.com='';di.mom='';di.otraC=false;await add('comida',{fecha:todayS(),momento:m,que:q,nota:''});toast('Comida anotada');listo()}
+ else if(a==='g'){const k='g:'+f,t=(di[k]||'').trim();if(!t){const i=(caja||$('#hoyHab')).querySelector(`[data-dii="${k}"]`);if(i)i.focus();return}if(await diGasto(f,t)){delete di[k];if(!pasado)di.otraG=false;listo(pasado&&!caja)}}
+ else if(a==='cero'){delete di['g:'+f];if(!sinGasto(f))await add('dias',{id:f,sinGasto:true});listo(false)}
+ else if(a==='nocero'){await del('dias',f);listo()}
+ else if(a==='resp'){const h=S.habitos.find(x=>x.id===id),k='h:'+id,v=String(di[k]??((h&&h.resp||{})[todayS()]||'')).trim();if(!h)return;if(!v){$('#hoyHab [data-dii="'+k+'"]').focus();return}
+  const t=todayS(),lim=new Date();lim.setDate(lim.getDate()-400);const ls=ymd(lim),r={...(h.resp||{}),[t]:v.slice(0,300)};Object.keys(r).forEach(q=>{if(q<ls)delete r[q]});delete di[k];di.edit='';await patch('habitos',id,{resp:r,hechos:{...(h.hechos||{}),[t]:true}});toast('Anotado');listo()}
+ else if(a==='desde'){di.atras=false;await setPlata({alDia:todayS()});toast('Listo, desde hoy');listo()}
+ else{if(a==='otraC')di.otraC=true;else if(a==='otraG')di.otraG=true;else if(a==='atras'){di.atras=!di.atras;di.todos=false}else if(a==='todos')di.todos=true;else if(a==='edit')di.edit=id;
+  renderDiario(true);const i=a==='otraC'?'[data-dii=com]':a==='otraG'?`[data-dii="g:${todayS()}"]`:a==='edit'?`[data-dii="h:${id}"]`:'';if(i){const e=$('#hoyHab '+i);if(e)e.focus()}}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-di]');if(b)diClic(b.dataset.di,b)});
+document.addEventListener('input',ev=>{const k=ev.target.dataset&&ev.target.dataset.dii;if(k)di[k]=ev.target.value});
+document.addEventListener('keydown',ev=>{const k=ev.target.dataset&&ev.target.dataset.dii;if(!k||k==='mom'||ev.key!=='Enter')return;ev.preventDefault();const b=ev.target.parentNode.querySelector('button[data-di]');if(b)b.click()});
+document.addEventListener('submit',async ev=>{const f=ev.target;if(f.dataset.form!=='diaria')return;ev.preventDefault();ev.stopImmediatePropagation();const n=f.elements.nombre.value.trim();if(!n)return;f.reset();
+ await add('habitos',{nombre:n.slice(0,80),meta:7,obj:'',hechos:{}});toast('Sumado a todos los días')},true);
+
+/* ---------- color de fondo ----------
+   Se guarda en el perfil (fondo) para que sea igual en todos tus dispositivos, y una copia en el navegador para que no parpadee al abrir. */
+const FONDOS=[['crema','Crema','#ece6db'],['rosa','Rosa','#f3d5dd'],['lavanda','Lavanda','#e3daf3'],['salvia','Salvia','#dde2cc'],['celeste','Celeste','#d9e2f4'],['oscuro','Oscuro','#2b2724']];
+const fondoOk=k=>FONDOS.some(f=>f[0]===k)?k:'crema';
+function fondoPoner(k){k=fondoOk(k);document.documentElement.dataset.fondo=k;try{localStorage.setItem('agenda-fondo',k)}catch(e){}}
+function renderFondo(){if(mode==='local'||datosListos||S.perfil.fondo)fondoPoner(S.perfil.fondo);const box=$('#fondos');if(!box)return;const a=document.documentElement.dataset.fondo||'crema';
+ const h=FONDOS.map(([k,n,c])=>`<button type="button" data-fondo-k="${k}" aria-pressed="${k===a}"><i style="background:${c}"></i>${n}</button>`).join('');if(box._h!==h){box.innerHTML=h;box._h=h}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-fondo-k]');if(!b)return;if(mode==='db'&&!datosListos){toast('Estoy trayendo tus datos. Probá en un momento');return}
+ setPerfil({...S.perfil,fondo:fondoOk(b.dataset.fondoK)})});
 
 /* ---------- acciones ---------- */
 const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
