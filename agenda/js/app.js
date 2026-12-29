@@ -69,7 +69,7 @@ function fail(e){toast(e&&(e.code==='quota_exceeded'||e.code==='resource-exhaust
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
 
 function subscribe(){
- let pending=COLLS.length+3;const timer=setTimeout(()=>{if(pending>0)banner('Todavía no pude traer tus datos. Si recién abriste, esperá un momento.')},10000);
+ let pending=COLLS.length+3;const timer=setTimeout(()=>{if(pending>0&&!cuentaMal)banner('Todavía no pude traer tus datos. Si recién abriste, esperá un momento.')},10000);
  const done=snap=>{if(!snap.metadata.fromCache)datosListos=true;if(!snap.metadata.fromCache&&pending>0){pending--;if(!pending){clearTimeout(timer);banner('')}}};
  COLLS.forEach(c=>cref(c).onSnapshot(s=>{
    if(c==='meses'||c==='semanas'){const m={};s.docs.forEach(d=>m[d.id]=d.data());S[c]=m}
@@ -82,6 +82,14 @@ function subscribe(){
  else pending--;
 }
 function banner(t){const b=$('#modeBanner');b.textContent=t;b.style.display=t?'block':'none'}
+// sin la cuenta por un rato se sigue viendo lo guardado; si hay que entrar de nuevo, se dice y se deja elegir cuándo
+let cuentaMal='',cuentaT=null;
+function cuentaAviso(q,hay){clearTimeout(cuentaT);if(cuentaMal==='salio'&&q==='espera')return;cuentaMal=q;const b=$('#cuentaBanner');
+ const pon=()=>{if(q)banner('');b.style.display=q?'flex':'none';$('#cuentaIr').style.display=q==='salio'?'':'none';
+  $('#cuentaTxt').textContent=q==='salio'?'Se cerró tu sesión en este dispositivo. Lo que ves sigue guardado, y lo que anotes se sube cuando entres de nuevo.':q?(hay?'No pude conectarme con tu cuenta. Ves lo último guardado en este dispositivo, y lo que anotes se sube solo cuando vuelva.':'No pude conectarme con tu cuenta, por eso no ves tus datos. Siguen guardados: vuelvo a probar solo.'):''};
+ if(q==='espera')cuentaT=setTimeout(pon,hay?15000:3000);else pon()}
+const sesionVieja=()=>{try{const s=JSON.parse(localStorage.getItem(sb.auth.storageKey)||'null');return s&&s.user&&s.user.id&&s.refresh_token?s:null}catch(e){return null}};
+const conCopia=u=>{try{return Object.keys(localStorage).some(k=>k.startsWith('agenda-cache-'+(u||'')))}catch(e){return false}};
 
 
 /* ---------- fotos ---------- */
@@ -136,7 +144,7 @@ function loginUI(){const u=session&&session.user;
   $('#enter').disabled=false;$('#enter').textContent='Abrir mi agenda';show('#enter',true);['#gIn','#mailF','#codeF'].forEach(x=>show(x,false));return}
  show('#enter',false);show('#gIn',!!CFG.google);
  if(codeMail){$('#loginMsg').textContent=codeLimited?'Si te llegó un código a '+codeMail+', escribilo acá. Si no llegó, se puede pedir otro en una hora.':'Te mandé un código a '+codeMail+'. Escribilo acá.';show('#mailF',false);show('#codeF',true,'grid')}
- else{$('#loginMsg').textContent='Entrá con tu mail'+(CFG.google?' o con Google':'')+'. Lo que anotes queda guardado solo para vos.';show('#mailF',true,'grid');show('#codeF',false)}}
+ else{$('#loginMsg').textContent=(conCopia()?'Se cerró tu sesión. Entrá de nuevo con tu mail'+(CFG.google?' o con Google':'')+': lo que tenías sigue guardado.':'Entrá con tu mail'+(CFG.google?' o con Google':'')+'. Lo que anotes queda guardado solo para vos.');show('#mailF',true,'grid');show('#codeF',false)}}
 let codeT=null,codeLimited=false;
 function codeWait(s){const b=$('#mailF button');const end=Date.now()+s*1000;clearInterval(codeT);
  const tick=()=>{const r=Math.ceil((end-Date.now())/1000);if(r<=0){clearInterval(codeT);b.disabled=false;b.textContent='Mandarme un código';return}
@@ -156,22 +164,26 @@ async function checkCode(c){c=(c||'').replace(/\s/g,'');if(!c)return;const b=$('
  catch(e){toast('Sin conexión: no pude revisar el código.')}finally{b.disabled=false}}
 async function signInGoogle(){try{const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:appUrl(),queryParams:{prompt:'select_account'}}});if(error)toast('No pude abrir el ingreso con Google.')}catch(e){toast('No pude abrir el ingreso con Google.')}}
 function storeErr(e,first){toast(first?'No pude traer tus datos. Revisá la conexión.':(e&&/quota|exceed|too large|413/i.test((e.message||'')+(e.code||''))?'Se llenó el espacio: borrá algunos registros viejos.':'No se pudo guardar un cambio. Probá de nuevo.'))}
-function onSession(ev,s){authReady=true;session=s||null;
+function onSession(ev,s){authReady=true;
+ if(!s&&ev!=='SIGNED_OUT')s=sesionVieja();          // no se pudo renovar ahora, pero la sesión sigue: se abre con lo guardado
+ if(!s&&mode==='db'){if(conCopia(uid)){cuentaAviso('salio');return}location.reload();return}
+ session=s||null;
  if(s&&s.user){const u=s.user;
   let pend=null;try{pend=JSON.parse(localStorage.getItem('agenda-cal-pend')||'null')}catch(e){}
   if(pend&&ev==='SIGNED_IN'){localStorage.removeItem('agenda-cal-pend');
    if(pend.u!==u.id){toast('Elegiste otra cuenta de Google. Entrá de nuevo con la tuya.');sb.auth.signOut();return}
    if(s.provider_token){uid=u.id;calTokSet(s.provider_token);calResume=pend.ev||'';if(!calResume)toast('Listo, Google Calendar conectado.')}}
+  if(mode==='db'&&uid!==u.id){location.reload();return}
+  if(mode==='db'){const mal=cuentaMal;if(mal==='salio')cuentaAviso('');if(mal||ev==='TOKEN_REFRESHED')db.vuelve()}
   if(mode!=='db'){uid=u.id;email=(u.email||'').toLowerCase();const md=u.user_metadata||{};meName=(md.full_name||md.name||'').split(' ')[0];
-   mode='db';db=AgendaStore(sb,uid,storeErr);base=db.collection('usuarios').doc(uid);subscribe();avSube();vapidLoad();pushCheck(true);
+   mode='db';db=AgendaStore(sb,uid,storeErr,(ok,hay)=>cuentaAviso(ok?'':'espera',hay));base=db.collection('usuarios').doc(uid);subscribe();avSube();vapidLoad();pushCheck(true);
    if(pend&&ev==='SIGNED_IN')open('db')}
   if(calResume){const id=calResume;let n=0;const tryIt=()=>{if(S.eventos.some(x=>x.id===id)){calResume='';calSend(id)}else if(++n<20)setTimeout(tryIt,500);else calResume=''};setTimeout(tryIt,300)}}
- else if(mode==='db'){location.reload();return}
  loginUI();renderAll()}
 function boot(){
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
  if(!supaOk()){loginUI();renderAll();return}
- sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+ sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'},global:{fetch:AgendaStore.fetchConCuenta(CFG.supabaseKey)}});
  const slow=setTimeout(()=>{if(!authReady)$('#loginMsg').textContent='Está tardando en abrir. Revisá tu conexión.'},10000);
  sb.auth.onAuthStateChange((ev,s)=>{clearTimeout(slow);setTimeout(()=>onSession(ev,s),0)});
  loginUI();renderAll();
@@ -184,6 +196,7 @@ $('#mailF').addEventListener('submit',e=>{e.preventDefault();if(sb)sendCode(e.ta
 $('#codeF').addEventListener('submit',e=>{e.preventDefault();if(sb)checkCode(e.target.elements.code.value)});
 $('#otroMail').addEventListener('click',()=>{codeMail='';loginUI()});
 $('#demo').addEventListener('click',()=>open('local'));
+$('#cuentaIr').addEventListener('click',()=>location.reload());
 
 /* ---------- avisos (notificaciones push) ---------- */
 // La app guarda en cada tarea o evento el momento del aviso (aviso: milisegundos).
@@ -2138,7 +2151,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
  else if(a==='fotoDel'){delFoto(b.dataset.k)}
  else if(a==='calSend'){calSend(b.dataset.id)}
  else if(a==='calCon'){calConnect()}
- else if(a==='logout'){if(await preguntar(db&&db.pending()?'Hay cambios que todavía no se subieron y se van a perder. ¿Salir igual?':'¿Salir de tu cuenta en este dispositivo?','Salir')){calTokClear();try{localStorage.removeItem('agenda-cache-'+uid);localStorage.removeItem('agenda-outbox-'+uid);if(db&&db.olvida)db.olvida()}catch(e){}(pushSub?avOff(true):Promise.resolve()).finally(()=>sb.auth.signOut())}}
+ else if(a==='logout'){if(await preguntar(db&&db.pending()?'Hay cambios que todavía no se subieron y se van a perder. ¿Salir igual?':'¿Salir de tu cuenta en este dispositivo?','Salir')){calTokClear();try{localStorage.removeItem('agenda-cache-'+uid);localStorage.removeItem('agenda-outbox-'+uid);if(db&&db.olvida)db.olvida()}catch(e){}(pushSub?avOff(true):Promise.resolve()).finally(()=>sb.auth.signOut().then(r=>{if(r&&r.error&&sesionVieja())location.reload()}))}}
  else if(a==='gcal'){const e=S.eventos.find(x=>x.id===b.dataset.id);if(e&&!e.enviado)patch('eventos',e.id,{enviado:true})}
  else if(a==='agDia'){agDia(b.dataset.d)}
  else if(a==='agHoy'){agHoy()}
