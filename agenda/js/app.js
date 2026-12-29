@@ -420,7 +420,7 @@ function mkWhen(i){if(!i.fecha)return '';const d=parse(i.fecha),t0=parse(todayS(
  return `<span class="mk-when${n<0&&!i.espera&&!i.hecha?' late':n===0&&!i.hecha?' today':''}">${t}</span>`}
 const mkWait=i=>i.espera&&!i.hecha?'<span class="mk-wait">espera al cliente</span>':'';
 function mkLi(i){return `<li class="${i.hecha?'done':''}"><input type="checkbox" class="chk" data-mkt="${esc(i.id)}" ${i.hecha?'checked':''} aria-label="Hecho: ${esc(i.texto)}"><span class="mk-g"><span>${esc(i.texto)}</span><small>${mkWhen(i)}${mkWait(i)}</small></span><button type="button" class="x" data-mkdel="${esc(i.id)}" aria-label="Borrar ${esc(i.texto)}">✕</button></li>`}
-function renderMarcas(){const box=$('#mkBody');if(!box)return;
+function renderMarcas(){const box=$('#mkBody');if(!box)return;const mkV=mkVi();
  if(!Array.isArray(S.marcas))S.marcas=[];if(!Array.isArray(S.marcasPend))S.marcasPend=[];
  if(mkExp===null){const saved=mkLoadExp();if(saved)mkExp=saved;else if(S.marcas.length){mkExp={};S.marcas.forEach(b=>{if(mkOpen(b.id).some(mkLate))mkExp[b.id]=true})}}
  const ex=mkExp||{};
@@ -560,6 +560,7 @@ const MOM_C={Desayuno:'nar',Almuerzo:'agua',Merienda:'rosa',Cena:'lila','Colaci�
 const CAT_C={Comida:'nar',Casa:'oliva',Transporte:'azul',Materiales:'lila',Salidas:'rosa',Salud:'agua',Ropa:'blu',Regalos:'rosa',Ahorro:'lila',Sueldo:'agua',Ventas:'agua','Trabajos extra':'agua'};
 let vista='hoy',mkPag=null,mkPeek=null,mkIr=false,mkV='tablero';
 try{const v=localStorage.getItem('agenda-mk-vista');if(['tablero','tabla','lista'].includes(v))mkV=v;}catch(e){}
+const mkVi=()=>mkV==='tabla'&&!document.documentElement.classList.contains('ver-marcas')?'tablero':mkV;
 const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const mkOrden=()=>[...S.marcas].sort((a,b)=>(mkOpen(b.id).some(mkLate))-(mkOpen(a.id).some(mkLate))||(MK_RANK[a.estado]??1)-(MK_RANK[b.estado]??1)||String(a.nombre).localeCompare(String(b.nombre),'es'));
 const mkSel=b=>{const e=b.estado||'onb';return `<select data-mkst="${esc(b.id)}" class="est est-${esc(e)}" aria-label="Estado de ${esc(b.nombre)}">${MK_ST.map(([k,n])=>`<option value="${k}"${e===k?' selected':''}>${n}</option>`).join('')}</select>`};
@@ -1258,7 +1259,7 @@ function renderHoy(){const d=new Date();
  const ts=pend.concat(S.tareas.filter(x=>x.hecha&&x.hechaEl===t));
  $('#hoyTareas').innerHTML=ts.length?ts.map(x=>tareaLi(x,true)).join(''):'<li class="empty">Nada pendiente para hoy</li>';
  const nf=focoHoy().length;$('#hoyFocoTip').textContent=pend.length?(nf?'Tu foco de hoy: '+nf+' de '+MAXFOCO+'. Tocá una tarea para cambiarla o moverla de día.':'Marcá con ☆ hasta tres tareas que sí o sí querés hacer hoy. Tocá una tarea para cambiarla o moverla de día.'):'';
- renderHoyFoco();renderPaso();
+ renderHoyFoco();renderPaso();{const b=$('#sMes'),h=`<div class="sh"><h2>${cap1(MESES[d.getMonth()])}</h2></div>${mesito(d.getFullYear(),d.getMonth())}`;if(b._h!==h){b.innerHTML=h;b._h=h}}
  const ev=S.eventos.filter(e=>e.fecha>=t).sort((a,b)=>(a.fecha+(a.desde||'')).localeCompare(b.fecha+(b.desde||''))).slice(0,4);
  $('#hoyEventos').innerHTML=ev.length?ev.map(eventoLi).join(''):'<li class="empty">Sin eventos próximos</li>';
  const all=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const s=sumMesPesos(all,d.getFullYear(),d.getMonth());
@@ -1308,12 +1309,14 @@ document.addEventListener('submit',ev=>{const fm=ev.target;const k=fm.dataset.fo
    fuente:FUENTES[e.fuente.value]?e.fuente.value:'manual',limite:/^\d{4}-\d{2}-\d{2}$/.test(e.limite.value)?e.limite.value:'',cuando:String(e.cuando.value||'').trim().slice(0,120)};
   if(p.fuente!==o.fuente||!o.desde)p.desde=o.desde&&p.fuente===o.fuente?o.desde:todayS();
   patch('objetivos',o.id,p);toast('Guardado')}},true);
+const obAb=new Set();document.addEventListener('toggle',ev=>{const k=ev.target.dataset&&ev.target.dataset.ob;if(k&&ev.target.isConnected)obAb[ev.target.open?'add':'delete'](k)},true);
 function objCard(o){const p=objProg(o);const pct=p.n?Math.round(p.h/p.n*100):0,pr=(a,b)=>`<div class="prop"><span>${a}</span><span>${esc(b)}</span></div>`;
  const meta=[p.n?p.h+' de '+p.n+' tareas hechas':'Sin tareas todavía',p.hab?p.hab+(p.hab>1?' hábitos':' hábito'):''].filter(Boolean).join(' · ');
  const del=`<button type="button" class="x" data-act="del" data-c="objetivos" data-id="${esc(o.id)}" aria-label="Borrar ${esc(o.texto)}">✕</button>`,ar=o.area?`<span class="tag ${AREA_C[o.area]||''}">${esc(o.area)}</span>`:'';
  if(o.hecho)return `<div class="obj hecho"><div class="oh"><b>${esc(o.texto)}</b>${ar}</div><div class="row acc"><button type="button" class="ghost sm" data-act="oReabrir" data-id="${esc(o.id)}">Volver a activar</button>${del}</div></div>`;
- return `<div class="obj"><div class="oh"><b>${esc(o.texto)}</b>${ar}</div>${o.porque?pr('Por qué',o.porque):''}${o.cuando?pr('Cuándo',o.cuando):''}${numHTML(o)}${p.n||!(+o.meta>0)?`<div class="prog" role="img" aria-label="${pct}% de las tareas hechas"><i style="width:${pct}%"></i></div><p class="note">${meta}</p>`:p.hab?`<p class="note">${meta}</p>`:''}${hitosForm(o)}${medirForm(o)}`+
-  `<div class="row acc"><button type="button" class="ghost sm" data-act="oTarea" data-id="${esc(o.id)}">+ Tarea</button><button type="button" class="ghost sm" data-act="oFoco" data-id="${esc(o.id)}" aria-pressed="${!!o.foco}">${o.foco?'Sacar del foco':'Poner en foco'}</button><button type="button" class="ghost sm" data-hnota="o-${esc(o.id)}">Notas</button><button type="button" class="ghost sm" data-act="oHecho" data-id="${esc(o.id)}">Lo logré</button>${del}</div></div>`}
+ const av=+o.meta>0?Math.min(100,Math.round(numVal(o)/+o.meta*100)):p.n?pct:null;
+ return `<details class="obj" data-ob="${esc(o.id)}"${obAb.has(o.id)?' open':''}><summary class="oh"><b>${esc(o.texto)}</b>${ar}${av===null?'':`<span class="oav" aria-label="${av}% hecho"><span class="prog"><i style="width:${av}%"></i></span>${av}%</span>`}</summary>${o.porque?pr('Por qué',o.porque):''}${o.cuando?pr('Cuándo',o.cuando):''}${numHTML(o)}${p.n||!(+o.meta>0)?`<div class="prog" role="img" aria-label="${pct}% de las tareas hechas"><i style="width:${pct}%"></i></div><p class="note">${meta}</p>`:p.hab?`<p class="note">${meta}</p>`:''}${hitosForm(o)}${medirForm(o)}`+
+  `<div class="row acc"><button type="button" class="ghost sm" data-act="oTarea" data-id="${esc(o.id)}">+ Tarea</button><button type="button" class="ghost sm" data-act="oFoco" data-id="${esc(o.id)}" aria-pressed="${!!o.foco}">${o.foco?'Sacar del foco':'Poner en foco'}</button><button type="button" class="ghost sm" data-hnota="o-${esc(o.id)}">Notas</button><button type="button" class="ghost sm" data-act="oHecho" data-id="${esc(o.id)}">Lo logré</button>${del}</div></details>`}
 function habCard(x){const dias=semDias(),t=todayS(),n=habCuenta(x,dias),o=objById(x.obj);
  return `<div class="hab"><div class="hn"><b>${esc(x.nombre)}</b>${habDet(x)?`<small>${esc(habDet(x))}</small>`:''}${o?`<small>Para: ${esc(corto(o.texto,40))}</small>`:''}</div>`+
   `<div class="hdots">${dias.map((s,i)=>{const on=!!(x.hechos&&x.hechos[s]);return `<button type="button" class="hd${s===t?' hoy':''}" data-act="hTog" data-id="${esc(x.id)}" data-d="${s}" aria-pressed="${on}" ${s>t?'disabled':''} aria-label="${DCORTO[i]} ${+s.slice(8)}: ${on?'hecho':'sin hacer'}">${DCORTO[i]}</button>`}).join('')}</div><span class="tag${n>=+x.meta?' o':''}">${n} de ${esc(x.meta)}</span><button type="button" class="x" data-act="del" data-c="habitos" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">✕</button>${esPreg(x)&&Object.keys(x.resp||{}).length?`<details><summary class="note">Mis respuestas</summary><ul class="list">${Object.keys(x.resp).sort().reverse().slice(0,14).map(k=>`<li><span class="tag">${esc(fechaCorta(k))}</span><span class="grow">${esc(x.resp[k])}</span></li>`).join('')}</ul></details>`:''}${habForm(x)}</div>`}
@@ -1382,10 +1385,10 @@ function semHTML(w){const k=ymd(w),t=todayS(),rango=rangoSem(w);
   ds.map((d,i)=>{const s=ymd(d);return `<button type="button" class="hg-d${s===t?' today':''}" data-act="agDia" data-d="${s}" aria-label="Abrir el ${esc(diaLargo(s))}"><small>${DCORTO[i]}</small><b>${d.getDate()}</b></button>`}).join('')+
   `<div class="hg-l">Sin hora</div>`+ds.map(d=>{const s=ymd(d);return `<div class="hg-n${s===t?' today':''}"><ul class="list" data-list="${s}" data-only="nohr"></ul>${addInput(s,'g-'+s,'+')}</div>`}).join('')+
   `<div class="hg-h">${hl}</div>`+ds.map(d=>{const s=ymd(d);return `<div class="hg-col${s===t?' today':''}" data-hcol="${s}"></div>`}).join('')+`</div>`;
- return `<section class="swk" data-u="${k}"><header class="swk-h"><span class="ht s">Semana ${n}</span><p class="qhand">${esc(PREG[(n-1)%PREG.length])}</p></header>${hg}<div class="swk-g">${g}</div>`+
+ return `<section class="swk" data-u="${k}"><header class="swk-h"><span class="ht s">Semana ${n}</span></header>${hg}<div class="swk-g">${g}</div>`+
   `<div class="swk-x"><div class="swk-p"><span class="ht s">Prioridades de la semana</span><ul class="list" data-prio="${k}"></ul><form class="dadd" data-form="prio" data-w="${k}"><input name="texto" data-k="pr-${k}" placeholder="+ Sumá una prioridad" aria-label="Sumar una prioridad de la semana del ${rango}" autocomplete="off" enterkeyhint="done"></form></div>`+
-  `<div class="swk-p"><span class="ht s">Notas de la semana</span><textarea data-notas="${k}" data-k="no-${k}" aria-label="Notas de la semana del ${rango}" style="min-height:110px"></textarea></div>`+
-  `<div class="swk-p swk-rev" data-rev-box="${k}"><span class="ht s">Cierre de la semana</span><p class="note" data-rstat="${k}"></p><textarea data-rev="${k}" data-k="rv-${k}" aria-label="Cierre de la semana del ${rango}" placeholder="¿Qué salió bien? ¿Qué no? ¿Qué cambio la semana que viene?" style="min-height:90px"></textarea><button type="button" class="ghost sm" data-act="pasarAtr" style="justify-self:start">Pasar lo atrasado a hoy</button></div></div></section>`}
+  `<details class="agmas"><summary>Notas y cierre de la semana</summary><div class="swk-p"><span class="ht s">Notas de la semana</span><textarea data-notas="${k}" data-k="no-${k}" aria-label="Notas de la semana del ${rango}" style="min-height:110px"></textarea></div>`+
+  `<div class="swk-p swk-rev" data-rev-box="${k}"><span class="ht s">Cierre de la semana</span><p class="note" data-rstat="${k}"></p><textarea data-rev="${k}" data-k="rv-${k}" aria-label="Cierre de la semana del ${rango}" placeholder="¿Qué salió bien? ¿Qué no? ¿Qué cambio la semana que viene?" style="min-height:90px"></textarea><button type="button" class="ghost sm" data-act="pasarAtr" style="justify-self:start">Pasar lo atrasado a hoy</button></div></details></div></section>`}
 function agIdx(){const m={};const g=k=>m[k]||(m[k]={t:[],e:[]});
  S.tareas.forEach(x=>{if(x.fecha)g(x.fecha).t.push(x)});S.eventos.forEach(x=>{if(x.fecha)g(x.fecha).e.push(x)});
  Object.values(m).forEach(v=>{v.e.sort((a,b)=>(a.desde||'').localeCompare(b.desde||''));v.t.sort((a,b)=>(a.hecha-b.hecha)||(a.hora||'99').localeCompare(b.hora||'99')||((a.creado||0)-(b.creado||0)))});return m}
@@ -1611,13 +1614,13 @@ function renderCal(){const el=$('#calTxt');if(!el)return;
  if(!calApi()){el.textContent=mode==='db'?'Los eventos se abren en Google Calendar con todo cargado y los guardás ahí.':'En modo prueba los eventos se abren en Google Calendar con un link.';$('#calCon').style.display='none';return}
  const t=calTokGet();el.textContent=t?'Google Calendar está conectado. Los eventos se agendan directo y Calendar manda las invitaciones.':'Google Calendar se conecta la primera vez que pasás un evento. Google pide volver a confirmar más o menos cada hora de uso.';
  $('#calCon').style.display=t?'none':'inline-flex'}
-function renderAjustes(){renderFondo();renderCal();renderAvisos();renderAvCfg();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
+function renderAjustes(){renderFondo();renderVer();renderCal();renderAvisos();renderAvCfg();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
  $('#privTxt').textContent=mode==='db'?'Entraste con '+(email||'tu cuenta')+'. Todo lo que anotás es privado: lo único que ven otras personas son los gastos que compartís con su mail.':'Estás en modo prueba: los datos quedan solo en este navegador y no se sincronizan.'}
 
 function renderAll(){const n=nombre();$('#coverName').textContent=n?'de '+n:'';
  const pu=S.perfil.panelUrl;const pt=$('#panelTop');
  if(pu&&/^https:\/\//i.test(pu)){pt.href=pu;pt.target='_blank';pt.rel='noopener';pt.textContent=(S.perfil.panelNombre||'Mi panel')+' ↗';pt.classList.remove('vacio')}else{pt.href='#ajustes';pt.removeAttribute('target');pt.textContent='Sumar mi panel';pt.classList.add('vacio')}
- renderLado();renderAvAhora();renderAvDlg();renderHoy();renderHoyMas();renderAgenda();renderMetas();renderComida();renderPlata();renderMarcas();renderJournal();renderMeses();renderAjustes();hojas()}
+ renderVer();renderLado();renderAvAhora();renderAvDlg();renderHoy();renderHoyMas();renderAgenda();renderMetas();renderComida();renderPlata();renderMarcas();renderJournal();renderMeses();renderAjustes();hojas()}
 
 /* ---------- hoy: todo junto (comidas, topes del mes y metas) y el + rápido para tarea, gasto o comida ----------
    Usa lo que sumaron los cambios de Plata, Comida y Metas cuando están; si alguno no está, esa parte se adapta o no aparece. */
@@ -2055,7 +2058,7 @@ function diarioHTML(){const t=todayS(),com=S.comida.filter(c=>c.fecha===t).sort(
    `<button type="button" class="tlink dql" data-di="atras">Completar días anteriores (${vac.length})</button>`):'')+
   `</div>${di.atras?'':(g.length&&!di.otraG)?diB('+ Otro','otraG','','ghost sm'):sg?diB('Cambiar','nocero',`data-f="${t}"`,'ghost sm'):''}</li>`;
  const dias=semDias();
- h+=S.habitos.slice().sort((a,b)=>(a.creado||0)-(b.creado||0)).map(x=>{const on=!!(x.hechos&&x.hechos[t]),n=habCuenta(x,dias),id=esc(x.id),tag=`<span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)} esta semana</span>`,
+ h+=S.habitos.slice().sort((a,b)=>(a.creado||0)-(b.creado||0)).map(x=>{const on=!!(x.hechos&&x.hechos[t]),n=habCuenta(x,dias),id=esc(x.id),tag=`<span class="tag${n>=+x.meta?' o':''}" title="Esta semana">${n}/${esc(x.meta)}</span>`,
    ay=!on&&habFrio(x)?`<small>Para retomarlo${x.mini?', alcanza con '+esc(x.mini):', hacé la versión más corta'}</small>`:habDet(x)?`<small>${esc(habDet(x))}</small>`:'';
   if(esPreg(x)){const r=(x.resp||{})[t]||'',ed=!on||di.edit===x.id;return `<li class="dq">${diM(on)}<div class="grow"><b>${esc(x.nombre)}</b>${on&&!ed?`<small>${esc(r||'Hecho')}</small>`:ay}${ed?`<div class="an-add"><input data-dii="h:${id}" value="${esc(di['h:'+x.id]??r)}" maxlength="300" placeholder="Escribí tu respuesta" aria-label="${esc(x.nombre)}" autocomplete="off" enterkeyhint="done">${diB('Anotar','resp',`data-id="${id}"`)}</div>`:''}</div>${on&&!ed?diB('Cambiar','edit',`data-id="${id}"`,'ghost sm'):''}</li>`}
   return `<li class="${on?'done':''}"><input type="checkbox" class="chk" data-act="hTog" data-id="${id}" data-d="${t}" ${on?'checked':''} aria-label="Hecho hoy: ${esc(x.nombre)}"><span class="grow">${esc(x.nombre)}${ay}</span>${tag}</li>`}).join('');
@@ -2086,13 +2089,26 @@ document.addEventListener('submit',async ev=>{const f=ev.target;if(f.dataset.for
 
 /* ---------- color de fondo ----------
    Se guarda en el perfil (fondo) para que sea igual en todos tus dispositivos, y una copia en el navegador para que no parpadee al abrir. */
-const FONDOS=[['papel','Según la sección','linear-gradient(120deg,#f1b7cb 25%,#d3c4f0 25% 50%,#f6c193 50% 75%,#bccaf2 75%)'],['blanco','Blanco','#ffffff'],['crema','Crema','#f0e8d8'],['rosa','Rosa','#f7dbe4'],['lavanda','Lavanda','#e3daf3'],['salvia','Salvia','#dde2cc'],['celeste','Celeste','#d9e2f4'],['oscuro','Oscuro','#1b1a19']];
-const fondoOk=k=>FONDOS.some(f=>f[0]===k)?k:'papel';
+const FONDOS=[['papel','Verde calmo','#dfe5d2'],['color','Un color por sección','linear-gradient(120deg,#f1b7cb 25%,#d3c4f0 25% 50%,#f6c193 50% 75%,#bccaf2 75%)'],['blanco','Blanco','#ffffff'],['crema','Crema','#f0e8d8'],['rosa','Rosa','#f7dbe4'],['lavanda','Lavanda','#e3daf3'],['celeste','Celeste','#d9e2f4'],['oscuro','Oscuro','#1b1a19']];
+const fondoOk=k=>k==='salvia'?'papel':FONDOS.some(f=>f[0]===k)?k:'papel';
 function fondoPoner(k){k=fondoOk(k);document.documentElement.dataset.fondo=k;try{localStorage.setItem('agenda-fondo',k)}catch(e){}}
 function renderFondo(){if(mode==='local'||datosListos||S.perfil.fondo)fondoPoner(S.perfil.fondo);const box=$('#fondos');if(!box)return;const a=document.documentElement.dataset.fondo||'papel';
  const h=FONDOS.map(([k,n,c])=>`<button type="button" data-fondo-k="${k}" aria-pressed="${k===a}"><i style="background:${c}"></i>${n}</button>`).join('');if(box._h!==h){box.innerHTML=h;box._h=h}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-fondo-k]');if(!b)return;if(mode==='db'&&!datosListos){toast('Estoy trayendo tus datos. Probá en un momento');return}
  setPerfil({...S.perfil,fondo:fondoOk(b.dataset.fondoK)})});
+
+/* ---------- qué se ve ----------
+   La agenda arranca con pocas cosas. Lo demás no se borró: cada bloque con data-mas="x" aparece cuando S.perfil.ver.x está prendido (clase ver-x). */
+const VER=[['comida','Comida','La sección con el registro, el plan de la semana y las compras'],['meses','Meses','La sección con el balance, la foto y el boceto de cada mes'],['foco','Mi palabra y mis objetivos en foco','Arriba de todo en Hoy, con las estrellas de cada tarea'],['paso','Un paso a la vez','En Hoy, para elegir con qué arrancar'],['plata','Este mes en plata','En Hoy: ingresos, gastos y saldo'],['resumen','Resumen del día','En Hoy: comidas, topes y cómo van tus metas'],['marcas','Más en Marcas','Contadores, un botón por marca y la vista de tabla'],['vision','Vision board','En Metas, con tus fotos y frases'],['dibujos','Títulos pintados y dibujos','Los que decoran cada sección']];
+const verSi=k=>document.documentElement.classList.contains('ver-'+k);
+function renderVer(){const v=S.perfil.ver||{},R=document.documentElement.classList;if(mode==='local'||datosListos){VER.forEach(([k])=>R.toggle('ver-'+k,!!v[k]));guarda('agenda-ver',VER.filter(([k])=>v[k]).map(x=>x[0]).join(' '))}
+ const b=$('#verl'),h=VER.map(([k,n,d])=>`<label class="lbl"><input type="checkbox" class="chk" data-ver="${k}" ${verSi(k)?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');if(b&&b._h!==h){b.innerHTML=h;b._h=h}}
+document.addEventListener('change',ev=>{const k=ev.target.dataset&&ev.target.dataset.ver;if(!k)return;if(mode==='db'&&!datosListos){ev.target.checked=!ev.target.checked;toast('Estoy trayendo tus datos. Probá en un momento');return}
+ const v={...(S.perfil.ver||{})};if(ev.target.checked)v[k]=true;else delete v[k];$('#verl')._h='';setPerfil({...S.perfil,ver:v})});
+/* mes chiquito: en Hoy lleva al día; en el journal marca la semana */
+function mesito(y,m,o){const t=todayS(),idx=agIdx(),a=monday(new Date(y,m,1)),z=new Date(y,m+1,0);let f='';
+ for(const x=new Date(a);x<=z;x.setDate(x.getDate()+7)){const s=ymd(x);f+=`<div class="ms${o&&o.sem===s?' esta':''}">${[...Array(7)].map((_,i)=>{const q=new Date(x);q.setDate(x.getDate()+i);const k=ymd(q),v=idx[k],n=v?v.e.length+v.t.filter(u=>!u.hecha).length:0,fu=q.getMonth()!==m;return fu&&!(o&&o.sem)?'<span></span>':`<button type="button" class="md${fu?' fu':''}${k===t?' hoy':''}${n?' con':''}" data-act="agDiaIr" data-d="${k}" aria-label="${esc(diaLargo(k))}${n?', '+n+(n===1?' cosa':' cosas'):''}">${q.getDate()}</button>`}).join('')}</div>`}
+ return `<div class="mesito"><div class="ms mh" aria-hidden="true">${['L','M','M','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')}</div>${f}</div>`}
 
 /* ---------- acciones ---------- */
 const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
@@ -2182,7 +2198,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
  else if(a==='oReabrir'){const o=objById(b.dataset.id);if(o)patch('objetivos',o.id,{hecho:false,hechoEl:''})}
  else if(a==='pasarAtr'){pasarAtrasadas()}
  else if(a==='irCierre'){agSetV('semana');agCur=todayS();agBuild();location.hash='#agenda';
-  setTimeout(()=>{const el=$(`#agBody [data-rev-box="${ymd(monday(new Date()))}"]`);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'})},60)}
+  setTimeout(()=>{const el=$(`#agBody [data-rev-box="${ymd(monday(new Date()))}"]`);if(el){const p=el.closest('details');if(p)p.open=true;if(el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'})}},60)}
  else if(a==='qClose'){qClose()}
  else if(a==='avOn'){avOn()}
  else if(a==='avOff'){avOff()}
