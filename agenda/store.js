@@ -23,6 +23,7 @@ window.AgendaStore = function (sb, uid, onError) {
   const saveOutbox = () => { try { localStorage.setItem(OB, JSON.stringify(outbox)); } catch (e) {} };
   const pendingKey = k => outbox.some(o => o.k === k);
 
+  // Se saca de la cola el cambio que se subió, no el primero: mientras sube puede entrar otro del mismo documento y moverla.
   function enqueue(op) { outbox = outbox.filter(o => o.k !== op.k); outbox.push(op); saveOutbox(); flush(); }
   async function run(op) {
     if (op.tbl === 'docs') {
@@ -43,10 +44,10 @@ window.AgendaStore = function (sb, uid, onError) {
         if (r && r.error) {
           const net = /fetch|network|Failed to/i.test(r.error.message || '') && !r.error.code;
           if (net) break;
-          outbox.shift(); saveOutbox(); onError && onError(r.error);    // rechazado: se descarta y se avisa
+          outbox = outbox.filter(o => o !== op); saveOutbox(); onError && onError(r.error);    // rechazado: se descarta y se avisa
           continue;
         }
-        outbox.shift(); saveOutbox();
+        outbox = outbox.filter(o => o !== op); saveOutbox();
       }
     } finally { flushing = false; }
   }
