@@ -35,8 +35,8 @@ const CATS_G=['Comida','Casa','Transporte','Materiales','Salidas','Salud','Ropa'
 const CATS_I=['Sueldo','Ventas','Trabajos extra','Otros'];
 
 /* ---------- datos ---------- */
-const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[],marcas:[],marcasPend:[]};
-const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos','marcas','marcasPend'];
+const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[],marcas:[],marcasPend:[],plan:[],pasos:[]};
+const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos','marcas','marcasPend','plan','pasos'];
 let mode='none',db=null,sb=null,session=null,uid=null,base=null,meName='',email='';
 const CFG=window.AGENDA_CONFIG||{};
 const supaOk=()=>!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&window.AgendaStore);
@@ -69,7 +69,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');c
 
 function subscribe(){
  let pending=COLLS.length+3;const timer=setTimeout(()=>{if(pending>0)banner('Todavía no pude traer tus datos. Si recién abriste, esperá un momento.')},10000);
- const done=snap=>{if(!snap.metadata.fromCache&&pending>0){pending--;if(!pending){clearTimeout(timer);banner('')}}};
+ const done=snap=>{if(!snap.metadata.fromCache)datosListos=true;if(!snap.metadata.fromCache&&pending>0){pending--;if(!pending){clearTimeout(timer);banner('')}}};
  COLLS.forEach(c=>cref(c).onSnapshot(s=>{
    if(c==='meses'||c==='semanas'){const m={};s.docs.forEach(d=>m[d.id]=d.data());S[c]=m}
    else S[c]=s.docs.map(d=>({...d.data(),id:d.id}));
@@ -175,7 +175,7 @@ function boot(){
  sb.auth.onAuthStateChange((ev,s)=>{clearTimeout(slow);setTimeout(()=>onSession(ev,s),0)});
  loginUI();renderAll();
 }
-function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
+function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend','plan','pasos'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
  opened=true;$('#cover').classList.add('hide');route();renderAll();atajoAbrir()}
 $('#enter').addEventListener('click',()=>{if(session&&session.user)open('db')});
 $('#gIn').addEventListener('click',()=>{if(sb)signInGoogle()});
@@ -266,7 +266,7 @@ qDlg.addEventListener('click',ev=>{if(ev.target===qDlg)qClose()});
 // Hábitos (colección habitos): {nombre, meta (veces por semana), obj, hechos:{'AAAA-MM-DD':true}}.
 // Una tarea se une a un objetivo con obj (id) y se marca como foco de hoy con foco ('AAAA-MM-DD').
 // Todo vive en la misma tabla de siempre (docs), así que no hace falta tocar nada en Supabase.
-const AREAS=['Trabajo','Mi negocio','Marca personal','Proyectos','Bienestar','Personal'];
+const AREAS=['Trabajo','Mi negocio','Marca personal','Proyectos','Bienestar','Vínculos','Personal'];
 const MAXFOCO=3;
 const objById=id=>id?S.objetivos.find(o=>o.id===id):null;
 const objActivos=()=>S.objetivos.filter(o=>!o.hecho).sort((a,b)=>(!!b.foco-!!a.foco)||((a.creado||0)-(b.creado||0)));
@@ -444,7 +444,7 @@ function fechaCorta(s){if(!s)return'';const d=parse(s);return DIAS[d.getDay()].s
 function objTag(t){const o=objById(t.obj);return o?`<span class="tag ob" title="${esc(o.texto)}">${esc(corto(o.texto))}</span>`:''}
 function tareaTxt(t){return `<button type="button" class="grow tlink" data-act="tEdit" data-id="${esc(t.id)}" aria-label="Cambiar o mover: ${esc(t.texto)}">${esc(t.texto)}</button>`}
 function tareaLi(t,star){const f=star===true&&!t.hecha,on=t.foco===todayS();
- return `<li class="${t.hecha?'done':''}${f&&on?' foco':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(t.id)}" ${t.hecha?'checked':''} aria-label="Marcar hecha">${t.hora?`<span class="hr">${esc(t.hora)}</span>`:''}${tareaTxt(t)}${objTag(t)}${t.fecha&&t.fecha!==todayS()?`<span class="tag">${esc(fechaCorta(t.fecha))}</span>`:''}${avisoTag(t)}${f?`<button type="button" class="x star" data-act="tFoco" data-id="${esc(t.id)}" aria-pressed="${on}" aria-label="${on?'Sacar del foco de hoy':'Marcar como foco de hoy'}">${on?'★':'☆'}</button>`:''}<button class="x" data-act="del" data-c="tareas" data-id="${esc(t.id)}" aria-label="Borrar">✕</button></li>`}
+ return `<li class="${t.hecha?'done':''}${f&&on?' foco':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(t.id)}" ${t.hecha?'checked':''} aria-label="Marcar hecha">${t.hora?`<span class="hr">${esc(t.hora)}</span>`:''}${tareaTxt(t)}${t.donde?`<span class="tag">${esc(corto(t.donde,24))}</span>`:''}${objTag(t)}${t.fecha&&t.fecha!==todayS()?`<span class="tag">${esc(fechaCorta(t.fecha))}</span>`:''}${avisoTag(t)}${f?`<button type="button" class="x star" data-act="tFoco" data-id="${esc(t.id)}" aria-pressed="${on}" aria-label="${on?'Sacar del foco de hoy':'Marcar como foco de hoy'}">${on?'★':'☆'}</button>`:''}<button class="x" data-act="del" data-c="tareas" data-id="${esc(t.id)}" aria-label="Borrar">✕</button></li>`}
 const EV_C=['#9E503E','#B37F57','#959367','#7A8888','#4B2C13'];
 function evColor(e){const k=String(e.id||e.titulo||'');let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return EV_C[h%EV_C.length]}
 const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -464,7 +464,7 @@ function renderHoy(){const d=new Date();
  const ts=pend.concat(S.tareas.filter(x=>x.hecha&&x.hechaEl===t));
  $('#hoyTareas').innerHTML=ts.length?ts.map(x=>tareaLi(x,true)).join(''):'<li class="empty">Nada pendiente para hoy</li>';
  const nf=focoHoy().length;$('#hoyFocoTip').textContent=pend.length?(nf?'Tu foco de hoy: '+nf+' de '+MAXFOCO+'. Tocá una tarea para cambiarla o moverla de día.':'Marcá con ☆ hasta tres tareas que sí o sí querés hacer hoy. Tocá una tarea para cambiarla o moverla de día.'):'';
- renderHoyFoco();
+ renderHoyFoco();renderPaso();
  const ev=S.eventos.filter(e=>e.fecha>=t).sort((a,b)=>(a.fecha+(a.desde||'')).localeCompare(b.fecha+(b.desde||''))).slice(0,4);
  $('#hoyEventos').innerHTML=ev.length?ev.map(eventoLi).join(''):'<li class="empty">Sin eventos próximos</li>';
  const all=S.plata.concat(S.compartido.filter(x=>x.autor===uid||mode!=='db'));const s=sumMesPesos(all,d.getFullYear(),d.getMonth());
@@ -473,13 +473,15 @@ function renderHoy(){const d=new Date();
 function renderHoyFoco(){const box=$('#hoyFoco');if(!box)return;const pal=(S.perfil.palabra||'').trim(),fo=enFoco(),dias=semDias(),t=todayS();
  let h=`<span class="tag o">Tu foco</span>`;
  if(pal)h+=`<span class="v">${esc(pal)}</span>`;
- if(fo.length)h+=`<ul class="olist">${fo.map(o=>{const p=objProg(o);return `<li><span>${esc(o.texto)}</span>${p.n?`<span class="tag">${p.h}/${p.n}</span>`:''}</li>`}).join('')}</ul>`;
+ if(fo.length)h+=`<ul class="olist">${fo.map(o=>{const p=objProg(o);return `<li><span>${esc(o.texto)}${hitoHoy(o)?`<small>${hitoHoy(o).t}: ${esc(hitoHoy(o).v)}</small>`:''}</span>${p.n?`<span class="tag">${p.h}/${p.n}</span>`:''}</li>`}).join('')}</ul>`;
  else h+=`<p class="note" style="color:var(--ink)">${pal?'':'Elegí tu palabra del año y '}hasta tres objetivos para tenerlos a la vista todos los días. <a href="#metas">Ir a Metas</a></p>`;
  const dow=new Date().getDay();if(dow===0||dow===5||dow===6)h+=`<button type="button" class="ghost sm" data-act="irCierre" style="justify-self:start">Cerrar la semana</button>`;
+ {const x=anTxt();if(!x.listo)h+=`<button type="button" class="sm" data-act="anOpen" style="justify-self:start">${x.sigue?'Seguir diseñando tu '+ANIO:'Diseñar tu '+ANIO}</button>`;
+  else{const n=new Date(),ult=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();if(n.getDate()<=3||n.getDate()>=ult-1)h+=`<p class="note" style="color:var(--ink)">Buen momento para mirar cómo viene: <a href="#meses">balance del mes</a>${[0,3,6,9].includes(n.getMonth())&&n.getDate()<=3||[2,5,8,11].includes(n.getMonth())&&n.getDate()>3?' y <a href="#metas">metas del trimestre</a>':''}.</p>`}}
  if(box._h!==h){box.innerHTML=h;box._h=h}
  const hb=$('#hoyHab'),hbox=$('#hoyHabBox');hbox.hidden=!S.habitos.length;
  const hh=S.habitos.slice().sort((a,b)=>(a.creado||0)-(b.creado||0)).map(x=>{const on=!!(x.hechos&&x.hechos[t]);const n=habCuenta(x,dias);
-  return `<li class="${on?'done':''}"><input type="checkbox" class="chk" data-act="hTog" data-id="${esc(x.id)}" data-d="${t}" ${on?'checked':''} aria-label="Hecho hoy: ${esc(x.nombre)}"><span class="grow">${esc(x.nombre)}</span><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)} esta semana</span></li>`}).join('');
+  return `<li class="${on?'done':''}"><input type="checkbox" class="chk" data-act="hTog" data-id="${esc(x.id)}" data-d="${t}" ${on?'checked':''} aria-label="Hecho hoy: ${esc(x.nombre)}"><span class="grow">${esc(x.nombre)}${!on&&habFrio(x)?`<small>Para retomarlo${x.mini?', alcanza con '+esc(x.mini):', hacé la versión más corta'}</small>`:habDet(x)?`<small>${esc(habDet(x))}</small>`:''}</span><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)} esta semana</span></li>`}).join('');
  if(hb._h!==hh){hb.innerHTML=hh;hb._h=hh}}
 
 /* ---------- metas con número: cuánto, para cuándo, de dónde sale, y cuándo y dónde lo hago ----------
@@ -520,11 +522,11 @@ document.addEventListener('submit',ev=>{const fm=ev.target;const k=fm.dataset.fo
 function objCard(o){const p=objProg(o);const pct=p.n?Math.round(p.h/p.n*100):0;
  const meta=[p.n?p.h+' de '+p.n+' tareas hechas':'Sin tareas todavía',p.hab?p.hab+(p.hab>1?' hábitos':' hábito'):''].filter(Boolean).join(' · ');
  if(o.hecho)return `<div class="obj hecho"><div class="oh">${o.area?`<span class="tag">${esc(o.area)}</span>`:''}<b>${esc(o.texto)}</b></div><div class="row" style="gap:6px"><button type="button" class="ghost sm" data-act="oReabrir" data-id="${esc(o.id)}">Volver a activar</button><button type="button" class="x" data-act="del" data-c="objetivos" data-id="${esc(o.id)}" aria-label="Borrar ${esc(o.texto)}">✕</button></div></div>`;
- return `<div class="obj${o.foco?' on':''}"><div class="oh">${o.area?`<span class="tag${o.foco?' o':''}">${esc(o.area)}</span>`:''}<b>${esc(o.texto)}</b></div>${o.porque?`<p class="muted">Por qué: ${esc(o.porque)}</p>`:''}${o.cuando?`<p class="muted">Cuándo y dónde: ${esc(o.cuando)}</p>`:''}${numHTML(o)}${p.n||!(+o.meta>0)?`<div class="prog" role="img" aria-label="${pct}% de las tareas hechas"><i style="width:${pct}%"></i></div><p class="note">${meta}</p>`:p.hab?`<p class="note">${meta}</p>`:''}${medirForm(o)}`+
+ return `<div class="obj${o.foco?' on':''}"><div class="oh">${o.area?`<span class="tag${o.foco?' o':''}">${esc(o.area)}</span>`:''}<b>${esc(o.texto)}</b></div>${o.porque?`<p class="muted">Por qué: ${esc(o.porque)}</p>`:''}${o.cuando?`<p class="muted">Cuándo y dónde: ${esc(o.cuando)}</p>`:''}${numHTML(o)}${p.n||!(+o.meta>0)?`<div class="prog" role="img" aria-label="${pct}% de las tareas hechas"><i style="width:${pct}%"></i></div><p class="note">${meta}</p>`:p.hab?`<p class="note">${meta}</p>`:''}${hitosForm(o)}${medirForm(o)}`+
   `<div class="row" style="gap:6px"><button type="button" class="ghost sm" data-act="oTarea" data-id="${esc(o.id)}">+ Tarea</button><button type="button" class="ghost sm" data-act="oFoco" data-id="${esc(o.id)}" aria-pressed="${!!o.foco}">${o.foco?'Sacar del foco':'Poner en foco'}</button><button type="button" class="ghost sm" data-act="oHecho" data-id="${esc(o.id)}">Lo logré</button><button type="button" class="x" data-act="del" data-c="objetivos" data-id="${esc(o.id)}" aria-label="Borrar ${esc(o.texto)}">✕</button></div></div>`}
 function habCard(x){const dias=semDias(),t=todayS(),n=habCuenta(x,dias),o=objById(x.obj);
- return `<div class="hab"><div class="hh"><b>${esc(x.nombre)}</b><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)}</span><button type="button" class="x" data-act="del" data-c="habitos" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">✕</button></div>${o?`<span class="tag ob">${esc(corto(o.texto,40))}</span>`:''}`+
-  `<div class="hdots">${dias.map((s,i)=>{const on=!!(x.hechos&&x.hechos[s]);return `<button type="button" class="hd${s===t?' hoy':''}" data-act="hTog" data-id="${esc(x.id)}" data-d="${s}" aria-pressed="${on}" ${s>t?'disabled':''} aria-label="${DCORTO[i]} ${+s.slice(8)}: ${on?'hecho':'sin hacer'}">${DCORTO[i]}</button>`}).join('')}</div></div>`}
+ return `<div class="hab"><div class="hh"><b>${esc(x.nombre)}</b><span class="tag${n>=+x.meta?' o':''}">${n}/${esc(x.meta)}</span><button type="button" class="x" data-act="del" data-c="habitos" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">✕</button></div>${o?`<span class="tag ob">${esc(corto(o.texto,40))}</span>`:''}${habDet(x)?`<p class="note">${esc(habDet(x))}</p>`:''}`+
+  `<div class="hdots">${dias.map((s,i)=>{const on=!!(x.hechos&&x.hechos[s]);return `<button type="button" class="hd${s===t?' hoy':''}" data-act="hTog" data-id="${esc(x.id)}" data-d="${s}" aria-pressed="${on}" ${s>t?'disabled':''} aria-label="${DCORTO[i]} ${+s.slice(8)}: ${on?'hecho':'sin hacer'}">${DCORTO[i]}</button>`}).join('')}</div>${habForm(x)}</div>`}
 /* vision board: fotos y frases del año, guardadas en tu perfil (las fotos van aparte, como las demás) */
 const VBC=['var(--pink)','var(--oliveL)','var(--orangeL)','#d9ccf2','#cfd8f3','var(--blush)'];
 function vbList(){return Array.isArray(S.perfil.vision)?S.perfil.vision:[]}
@@ -538,7 +540,7 @@ function vbFoto(){vbNueva=newId();fotoKey='vb-'+vbNueva;fIn.click()}
 async function vbDel(id){const x=vbList().find(o=>o.id===id);if(!x)return;
  if(x.tipo==='foto'&&!confirm('¿Saco esta foto del vision board?'))return;
  await vbSet(vbList().filter(o=>o.id!==id));if(x.tipo==='foto')delFoto('vb-'+id,true)}
-function renderMetas(){if(!$('#v-metas'))return;const pi=$('#mPalabra');if(document.activeElement!==pi)pi.value=S.perfil.palabra||'';
+function renderMetas(){if(!$('#v-metas'))return;renderAnio();const pi=$('#mPalabra');if(document.activeElement!==pi)pi.value=S.perfil.palabra||'';
  const act=objActivos(),fo=act.filter(o=>o.foco),ot=act.filter(o=>!o.foco),lo=S.objetivos.filter(o=>o.hecho).sort((a,b)=>(b.hechoEl||'').localeCompare(a.hechoEl||''));
  const set=(sel,h)=>{const el=$(sel);if(el._h!==h){el.innerHTML=h;el._h=h}};
  set('#mFoco',fo.length?fo.map(objCard).join(''):'<p class="empty">Todavía nada en foco</p>');
@@ -627,7 +629,7 @@ function semStats(k){const lun=ymd(monday(new Date()));if(k>lun)return'Esta sema
  const atr=S.tareas.filter(x=>!x.hecha&&((x.fecha&&x.fecha>=k&&x.fecha<=fin&&x.fecha<todayS())||(!x.fecha&&x.semana===k&&k<lun))).length;
  let tx=(hechas.length===1?'Hiciste 1 tarea':'Hiciste '+hechas.length+' tareas')+(deObj?' ('+deObj+' de tus objetivos)':'');
  if(S.habitos.length){let c=0,m=0;S.habitos.forEach(h=>{c+=Math.min(habCuenta(h,dias),+h.meta||7);m+=+h.meta||7});tx+='. Hábitos: '+c+' de '+m}
- if(atr)tx+='. Quedaron '+atr+' sin hacer';return tx+'.'}
+ if(atr)tx+='. Quedaron '+atr+' sin hacer';return tx+'.'+paSemana(k,fin)}
 function agBuild(){const b=$('#agBody');delete $('#aFecha').dataset.tocada;agKey=agV+'|'+agCur+'|'+todayS();const d=parse(agCur);
  b.innerHTML=agV==='dia'?diaHTML(agCur):agV==='semana'?semHTML(monday(d)):mesHTML(new Date(d.getFullYear(),d.getMonth(),1));
  b.className='ag-'+agV;$$('#agVista button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===agV));
@@ -964,6 +966,275 @@ document.addEventListener('change',ev=>{const f=ev.target.form;if(!f||f.dataset.
  setPlata({recordar:{on,hora}});toast(on?'Listo: te aviso a las '+hora+' si no anotaste gastos':'Aviso diario apagado')});
 document.addEventListener('submit',ev=>{if(ev.target.dataset.form==='recordar'){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 
+/* ---------- mi año: las preguntas para diseñar 2027 ----------
+   Colección plan, documento '2027': guarda las respuestas y en qué pregunta quedaste.
+   Es un borrador: a la palabra del año, los objetivos, los hábitos y las tareas pasa solo lo que confirmás en la última pantalla,
+   y lo que ya tenías guardado no se toca si no lo marcás ahí. */
+const ANIO='2027';
+const TRIM=[['t1','Enero a marzo','fin de marzo'],['t2','Abril a junio','fin de junio'],['t3','Julio a septiembre','fin de septiembre'],['t4','Octubre a diciembre','fin de año']];
+const trimHoy=()=>{const d=new Date(),y=d.getFullYear();return y<+ANIO?0:y>+ANIO?3:Math.floor(d.getMonth()/3)};
+const RUEDA=['Salud','Familia','Amigos','Pareja','Trabajo','Plata','Aprender y crear','Descanso'];
+const PALABRAS=['Constancia','Calma','Animarme','Foco','Disfrutar','Crecer','Orden','Simple'];
+// Ideas para arrancar: se tocan para sumarlas al borrador y después se cambian o se borran. h: ideas para cada trimestre. p: primer pasito.
+const IDEAS={
+ marca:{t:'Que crezca mi marca personal y se sepa lo que hago',a:'Marca personal',h:['Publicar tres veces por semana','Hablarle a cámara una vez por mes','Dejar contenido listo antes de irme de viaje','Que me escriban por lo que publico'],p:'Anotar tres ideas de posteos'},
+ clientes:{t:'Conseguir clientes con mi propia pauta',a:'Mi negocio',h:['Ajustar la pauta hasta la primera buena consulta','Repetir lo que trajo consultas','Mirar cómo fue medio año y ajustar','Cerrar el año y pensar el que viene'],p:'Abrir la última campaña y anotar qué cambiaría'},
+ viaje:{t:'Hacer un viaje largo',a:'Personal',h:['Elegir destino y fecha','Tener pasajes y alojamiento','Viajar y disfrutarlo','Guardar las fotos y lo que me quedó'],p:'Anotar tres destinos posibles'},
+ mover:{t:'Mover el cuerpo todas las semanas',a:'Bienestar',h:['Encontrar algo que me guste','Que ya sea parte de la semana','Sostenerlo aunque cambie la rutina','Seguir porque me hace bien'],p:'Dejar la ropa lista para mañana'},
+ crear:{t:'Hacerle lugar a algo creativo',a:'Bienestar',h:['Un rato fijo por semana','Terminar una pieza','Probar algo nuevo','Regalar algo hecho por mí'],p:'Elegir qué día es mi rato creativo'},
+ ahorro:{t:'Ahorrar todos los meses',a:'Personal',h:['Saber en qué se me va la plata','Separar un monto fijo por mes','Sostenerlo','Llegar a fin de año con ese ahorro'],p:'Mirar los gastos del último mes'},
+ familia:{t:'Compartir más con mi familia',a:'Vínculos',h:['Elegir un momento fijo','Sostenerlo','Hacer un plan juntos','Festejar el año juntos'],p:'Escribirles para proponer un día'},
+ amigos:{t:'Ver más a mis amigos',a:'Vínculos',h:['Un plan por mes','Un plan por mes','Una escapada','Un cierre de año'],p:'Escribirle a alguien que extraño'},
+ pareja:{t:'Tener más tiempo de a dos',a:'Vínculos',h:['Una salida por semana','Una escapada','Hacer algo nuevo','Repetir lo que más nos gustó'],p:'Elegir qué noche es la nuestra'},
+ extra:{h:['Probar una idea sin comprar nada','Decidir sí o no antes del 30 de junio','Poner plata solo si la respuesta fue sí','Mirar números y pensar 2028'],p:'Anotar mis ideas y cuál puedo probar sin gastar'}};
+const IDEAS_M=['marca','clientes','viaje','mover','crear','ahorro'],IDEAS_V=['familia','amigos','pareja'];
+const AREA_K={'Marca personal':'marca','Mi negocio':'clientes'};
+const EXTRA={eval:['Evaluarlo hasta junio','Probás sin gastar y decidís sí o no antes del 30 de junio.','Decidir si sumo un ingreso extra','2027-06-30'],
+ ppal:['Que sea una meta principal desde enero','Va a pedirte horas todas las semanas.','Arrancar con un ingreso extra','2027-12-31'],
+ luego:['Dejarlo para 2028','Queda anotado y este año no te pide nada.'],no:['Este año no','Una cosa menos en la cabeza.']};
+const IDEAS_H=[{n:'Preparar lo de mañana',tras:'cenar',mini:'anotar una sola cosa',meta:5},{n:'Caminar',tras:'almorzar',mini:'dar una vuelta manzana',meta:3},{n:'Leer',tras:'acostarme',mini:'una página',meta:4},
+ {n:'Empezar el día sin celular',tras:'despertarme',mini:'los primeros 10 minutos',meta:5,vez:'mirar el celular en la cama'},{n:'Crear contenido',tras:'desayunar',mini:'escribir una idea',meta:3}];
+const FRENOS=[['inicio','No sé por dónde empezar','Escribí solo lo primero que harían tus manos: abrir, buscar, escribir un renglón.','achicar'],
+ ['grande','Es muy grande','Cortalo hasta que entre en 5 minutos.','achicar'],
+ ['perfecto','Quiero que salga perfecto','Hacé una versión fea a propósito. Después se corrige.','diez'],
+ ['distrae','Me distraigo','Dejá el celular en otro cuarto y poné 10 minutos.','diez'],
+ ['energia','Me falta energía','Probá solo 2 minutos. Si después querés cortar, cortás.','dos'],
+ ['aburre','Me aburre','Juntalo con algo que te guste: música, un mate, otro lugar.','diez'],
+ ['tiempo','Hoy no tengo tiempo','Pasalo a mañana, con hora y lugar.','manana'],
+ ['importa','Ya no me importa','Soltarlo también es decidir. No se borra: queda en pendientes, sin día.','soltar']];
+const freno=k=>FRENOS.find(f=>f[0]===k);
+
+let datosListos=false,anPend=null,anT=null,anK='',anVolver='';
+const anDlg=$('#anDlg');
+const anBase=()=>S.plan.find(x=>x.id===ANIO);
+const anDoc=()=>({...(anBase()||{}),...(anPend||{})});
+function anSet(p){anPend={...(anPend||{}),...p};const m=$('#anMsg');if(m)m.textContent='Guardando…';clearTimeout(anT);anT=setTimeout(anFlush,600)}
+async function anFlush(){clearTimeout(anT);if(!anPend)return;const p=anPend,ya=!!anBase();anPend=null;
+ if(mode==='db'){if(ya)Object.assign(anBase(),p);else S.plan.push({id:ANIO,...p})}
+ if(ya)await patch('plan',ANIO,p);else await add('plan',{id:ANIO,...p});
+ const m=$('#anMsg');if(m)m.textContent='Guardado. Podés cerrar y seguir después.'}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')anFlush()});
+window.addEventListener('pagehide',anFlush);
+
+// objetivos que ya están en la agenda + los del borrador que todavía no pasaron
+const anMetas=d=>objActivos().map(o=>({id:o.id,texto:o.texto,area:o.area,porque:o.porque,hitos:o.hitos,ya:true})).concat((d.metas||[]).filter(m=>(m.texto||'').trim()&&!objById(m.id)));
+const anFoco=d=>{const ids=new Set(anMetas(d).map(m=>m.id));return(Array.isArray(d.foco)?d.foco:enFoco().map(o=>o.id)).filter(i=>ids.has(i)).slice(0,MAXFOCO)};
+const anIdea=m=>IDEAS[m.k]||(m.id==='extra-'+ANIO?IDEAS.extra:IDEAS[AREA_K[m.area]])||null;
+const anPasos=d=>['bien','peso','rueda','palabra','metas','gente','extra','foco'].concat(...anFoco(d).map(i=>['m:'+i,'p:'+i]),['habitos','dejo','frena','final']);
+const anParte=k=>['bien','peso','rueda','palabra'].includes(k)?0:['habitos','dejo','frena','final'].includes(k)?2:1;
+const anSugerida=()=>new Date()<new Date(+ANIO,0,4)?ANIO+'-01-04':manana();
+const anTA=(n,l,v,ph)=>`<label>${l}<textarea data-an="${n}" maxlength="600" placeholder="${esc(ph||'')}">${esc(v||'')}</textarea></label>`;
+const anChip=(t,act,x,on)=>`<button type="button" data-ana="${act}" ${x||''} aria-pressed="${!!on}">${esc(t)}</button>`;
+function anListaMetas(d,ks,gente){const list=(d.metas||[]).filter(m=>!objById(m.id)&&(m.area==='Vínculos')===gente&&m.id!=='extra-'+ANIO);const ya=objActivos().filter(o=>(o.area==='Vínculos')===gente);
+ const usadas=new Set((d.metas||[]).map(m=>m.k));const libres=ks.filter(k=>!usadas.has(k)&&!ya.some(o=>nrm(o.texto)===nrm(IDEAS[k].t)));
+ return (ya.length?`<div class="an-ya"><span class="note">Ya están en tu agenda</span><ul>${ya.map(o=>`<li>${esc(o.texto)}</li>`).join('')}</ul></div>`:'')+
+  list.map(m=>`<div class="an-it"><input data-anm="${esc(m.id)}" data-f="texto" value="${esc(m.texto)}" maxlength="120" aria-label="Meta"><button type="button" class="x" data-ana="mDel" data-id="${esc(m.id)}" aria-label="Sacar ${esc(m.texto)}">✕</button>${gente?'':`<select data-anm="${esc(m.id)}" data-f="area" aria-label="Área de ${esc(m.texto)}"><option value="">Sin área</option>${AREAS.filter(a=>a!=='Vínculos').map(a=>`<option ${a===m.area?'selected':''}>${a}</option>`).join('')}</select>`}</div>`).join('')+
+  (libres.length?`<div class="an-ideas"><span class="note">Ideas para arrancar. Tocá las que te sirvan, después las cambiás.</span><div class="seg chips">${libres.map(k=>anChip('+ '+IDEAS[k].t,'mIdea',`data-k="${k}"`)).join('')}</div></div>`:'')+
+  `<div class="an-add"><input data-annew="${gente?'gente':'meta'}" maxlength="120" placeholder="Escribí la tuya" aria-label="Sumar una meta" enterkeyhint="done" autocomplete="off"><button type="button" class="sm" data-ana="mAdd" data-g="${gente?1:''}">Sumar</button></div>`}
+const AN={
+ bien:d=>['Mirar para atrás',anTA('bien','¿Qué salió bien en 2026?',d.bien,'Lo grande y lo chiquito')+anTA('aprendi','¿Qué aprendiste?',d.aprendi,'De vos, del trabajo, de tu gente')],
+ peso:d=>['Hacer lugar',anTA('saco','¿Qué te sacó tiempo, plata o energía?',d.saco,'Lo primero que se te venga')+anTA('suelto','¿Qué querés dejar en 2026?',d.suelto,'Algo que no va con vos en 2027')],
+ rueda:d=>['¿Cómo está cada parte hoy?',`<p class="note">1 es “quiero que cambie” y 5 es “así estoy bien”.</p>`+RUEDA.map(a=>{const v=+((d.rueda||{})[a])||0;return `<div class="an-ru"><span>${a}</span><div class="an-n" role="group" aria-label="${a}">${[1,2,3,4,5].map(n=>`<button type="button" data-ana="ru" data-a="${a}" data-n="${n}" aria-pressed="${v===n}">${n}</button>`).join('')}</div></div>`}).join('')],
+ palabra:d=>{const v=d.palabra||S.perfil.palabra||'';return['Una palabra para tu año',`<label>¿Qué palabra querés tener cerca todo el año?<input data-an="palabra" id="anPal" maxlength="40" value="${esc(v)}" autocomplete="off" placeholder="La que te salga"></label><div class="seg chips">${PALABRAS.map(p=>anChip(p,'pal',`data-p="${p}"`,nrm(p)===nrm(v))).join('')}</div>`]},
+ metas:d=>{const r=d.rueda||{},b=RUEDA.filter(a=>+r[a]>0&&+r[a]<=2);return['¿Qué querés lograr en 2027?',(b.length?`<p class="note">Marcaste que querés cambiar: <b>${esc(b.join(', '))}</b>.</p>`:'')+anListaMetas(d,IDEAS_M,false)]},
+ gente:d=>['¿Y con tu gente?',`<p class="note">Familia, amigos, pareja: lo que quieras cuidar este año.</p>`+anListaMetas(d,IDEAS_V,true)],
+ extra:d=>['Un ingreso extra',objById('extra-'+ANIO)?`<p class="note">Ya está en tus metas: “${esc(objById('extra-'+ANIO).texto)}”. Si querés cambiarlo, hacelo desde Metas.</p>`:`<p class="note">¿Qué lugar tiene este año la idea de sumar otro ingreso?</p><div class="an-op">${Object.entries(EXTRA).map(([k,x])=>`<button type="button" data-ana="extra" data-k="${k}" aria-pressed="${d.extra===k}"><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div>`],
+ foco:d=>{const l=anMetas(d),f=anFoco(d);return['Elegí hasta tres',l.length?`<p class="note">Son las que vas a ver todos los días. Las demás te esperan en “Otros objetivos”.</p><div class="an-op">${l.map(m=>`<button type="button" data-ana="foco" data-id="${esc(m.id)}" aria-pressed="${f.includes(m.id)}"><b>${esc(m.texto)}</b>${m.area?`<span>${esc(m.area)}</span>`:''}</button>`).join('')}</div>`:'<p class="empty">Todavía no anotaste metas. Volvé una pantalla y sumá una.</p>']},
+ habitos:d=>{const ya=S.habitos,l=(d.habitos||[]).filter(h=>!S.habitos.some(x=>x.id===h.id)),us=new Set(l.concat(ya.map(h=>({nombre:h.nombre}))).map(h=>nrm(h.nombre)));const lib=IDEAS_H.filter(h=>!us.has(nrm(h.n)));
+  return['¿Qué hábito chiquito te acerca?',`<p class="note">Con uno o dos alcanza para empezar. Engancharlo a algo que ya hacés ayuda a acordarte.</p>`+(ya.length?`<div class="an-ya"><span class="note">Ya los tenés</span><ul>${ya.map(h=>`<li>${esc(h.nombre)}</li>`).join('')}</ul></div>`:'')+
+   l.map(h=>{const id=esc(h.id);return `<div class="an-h"><div class="an-it"><input data-anh="${id}" data-f="nombre" value="${esc(h.nombre)}" maxlength="80" aria-label="Hábito"><button type="button" class="x" data-ana="hDel" data-id="${id}" aria-label="Sacar ${esc(h.nombre)}">✕</button></div><div class="row"><label>Después de<input data-anh="${id}" data-f="tras" value="${esc(h.tras)}" maxlength="60" placeholder="Ej: desayunar"></label><label>Veces por semana<select data-anh="${id}" data-f="meta">${[1,2,3,4,5,6,7].map(n=>`<option ${n===+h.meta?'selected':''}>${n}</option>`).join('')}</select></label></div><label>En un día difícil, alcanza con<input data-anh="${id}" data-f="mini" value="${esc(h.mini)}" maxlength="60" placeholder="La versión de 2 minutos"></label><label>En vez de (si reemplaza a otro hábito)<input data-anh="${id}" data-f="vez" value="${esc(h.vez)}" maxlength="60" placeholder="Ej: mirar el celular en la cama"></label></div>`}).join('')+
+   (lib.length?`<div class="an-ideas"><span class="note">Ideas para arrancar</span><div class="seg chips">${lib.map(h=>anChip('+ '+h.n,'hIdea',`data-k="${esc(h.n)}"`)).join('')}</div></div>`:'')+`<div class="an-add"><input data-annew="hab" maxlength="80" placeholder="Escribí el tuyo" aria-label="Sumar un hábito" enterkeyhint="done" autocomplete="off"><button type="button" class="sm" data-ana="hAdd">Sumar</button></div>`]},
+ dejo:d=>['¿Qué venís dejando para después?',`<p class="note">Sacalo de la cabeza: una cosa por renglón, sin ordenar. Después elegís de a una.</p>`+(d.dejo||[]).map(x=>`<div class="an-it"><input data-and="${esc(x.id)}" value="${esc(x.texto)}" maxlength="140" aria-label="Pendiente"><button type="button" class="x" data-ana="dDel" data-id="${esc(x.id)}" aria-label="Sacar ${esc(x.texto)}">✕</button></div>`).join('')+
+  `<div class="an-add"><input data-annew="dejo" maxlength="140" placeholder="Ej: pedir el turno" aria-label="Sumar un pendiente" enterkeyhint="done" autocomplete="off"><button type="button" class="sm" data-ana="dAdd">Sumar</button></div>`],
+ frena:d=>['¿Qué suele frenarte?',`<p class="note">Tocá todas las que te pasen. Cuando te trabes, la agenda te va a proponer algo para esa.</p><div class="seg chips">${FRENOS.filter(f=>f[0]!=='importa').map(f=>anChip(f[1],'fr',`data-k="${f[0]}"`,(d.frena||[]).includes(f[0]))).join('')}</div>`+
+  `<label>Cuando me trabe, voy a…<input data-an="siTraba" maxlength="140" value="${esc(d.siTraba||'')}" placeholder="Ej: hacer solo 2 minutos" autocomplete="off"></label>`],
+ final:d=>{const c=anCambios(d),f=d.fuera||{};return['Así queda tu 2027',c.length?`<p class="note">Esto pasa a tu agenda. Destildá lo que no quieras. Lo que ya tenías guardado queda igual, salvo lo que ves acá.</p><ul class="list an-fin">${c.map(x=>`<li><input type="checkbox" class="chk" data-anf="${esc(x.k)}" ${f[x.k]?'':'checked'} aria-label="${esc(x.t+': '+x.v)}"><span class="grow"><small>${esc(x.t)}</small>${esc(x.v)}${x.n?`<em>${esc(x.n)}</em>`:''}</span></li>`).join('')}</ul>`:`<p class="note">${d.listo?'Todo lo que respondiste ya está en tu agenda.':'Todavía no hay nada para pasar. Podés volver y completar lo que quieras.'}</p>`]}
+};
+function anMeta(d,id){const m=anMetas(d).find(x=>x.id===id)||{},h={...(m.hitos||{}),...((d.hitos||{})[id]||{})},i=anIdea(m),pq=(d.pq||{})[id]??m.porque??'';
+ const c=(n)=>`<label>Para ${TRIM[n][2]}, quiero…<input data-anhi="${esc(id)}" data-t="${TRIM[n][0]}" maxlength="140" value="${esc(h[TRIM[n][0]]||'')}" placeholder="${i?'Ej: '+esc(i.h[n].toLowerCase()):'Algo que puedas ver hecho'}" autocomplete="off"></label>`;
+ const q=trimHoy();return[m.texto||'',`<label>¿Por qué te importa?<input data-anpq="${esc(id)}" maxlength="200" value="${esc(pq)}" placeholder="Lo que te va a hacer seguir cuando cueste" autocomplete="off"></label>${c(q)}`+
+  (i?`<button type="button" class="ghost sm" data-ana="hiIdea" data-id="${esc(id)}" style="justify-self:start">Completar los trimestres con ideas</button>`:'')+(q<3?`<details class="agmas"${TRIM.some((t,n)=>n>q&&h[t[0]])?' open':''}><summary class="note">El resto del año (opcional)</summary><div style="display:grid;gap:12px;margin-top:10px">${TRIM.map((t,n)=>n>q?c(n):'').join('')}</div></details>`:'')]}
+function anPrimero(d,id){const m=anMetas(d).find(x=>x.id===id)||{},p=(d.primero||{})[id]||{},i=anIdea(m),e=esc(id);
+ return['El primer pasito',`<p class="note">Para “${esc(m.texto||'')}”. Que se pueda hacer en 10 minutos.</p><label>¿Qué es lo primero que harías?<input data-anp="${e}" data-f="texto" maxlength="140" value="${esc(p.texto||'')}" placeholder="${i?'Ej: '+esc(i.p.toLowerCase()):'Ej: abrir un documento y anotar tres ideas'}" autocomplete="off"></label>`+
+  (i&&!p.texto?`<div class="seg chips">${anChip('+ '+i.p,'pIdea',`data-id="${e}"`)}</div>`:'')+
+  `<div class="row"><label>¿Qué día?<input type="date" data-anp="${e}" data-f="fecha" value="${esc(p.fecha||anSugerida())}"></label><label>¿A qué hora? (opcional)<input type="time" data-anp="${e}" data-f="hora" value="${esc(p.hora||'')}"></label></div><label>¿Dónde?<input data-anp="${e}" data-f="donde" maxlength="60" value="${esc(p.donde||'')}" placeholder="Ej: en el escritorio" autocomplete="off"></label>`]}
+// lo que cambiaría en la agenda, comparado con lo que hay guardado ahora
+function anCambios(d){const out=[],f=anFoco(d),pal=(d.palabra||'').trim(),act=(S.perfil.palabra||'').trim();
+ if(pal&&pal!==act)out.push({k:'pal',t:'Palabra del año',v:pal,n:act?'Ahora tenés “'+act+'”':'',run:()=>setPerfil({...S.perfil,palabra:pal})});
+ anMetas(d).forEach(m=>{const en=f.includes(m.id),hi={};Object.entries((d.hitos||{})[m.id]||{}).forEach(([k,v])=>{v=String(v||'').trim();if(v!==((m.hitos||{})[k]||''))hi[k]=v});const pq=(d.pq||{})[m.id];
+  if(!m.ya)out.push({k:'m:'+m.id,t:en?'Meta nueva, en foco':'Meta nueva',v:m.texto.trim(),n:Object.values(hi).filter(Boolean).length?'Con lo que querés por trimestre':'',run:()=>add('objetivos',{id:m.id,texto:m.texto.trim().slice(0,120),area:AREAS.includes(m.area)?m.area:'',porque:String(pq||'').trim().slice(0,200),foco:en&&enFoco().length<MAXFOCO,hecho:false,desde:todayS(),hitos:hi,...(m.limite?{limite:m.limite}:{})})});
+  else{const o=objById(m.id);
+   if(Array.isArray(d.foco)&&!!o.foco!==en)out.push({k:'f:'+m.id,t:en?'Pasa a estar en foco':'Sale del foco',v:m.texto,ord:en?1:0,run:()=>en&&enFoco().length>=MAXFOCO?null:patch('objetivos',m.id,{foco:en})});
+   if(Object.keys(hi).length)out.push({k:'h:'+m.id,t:'Trimestres de tu meta',v:m.texto,n:Object.values(hi).filter(Boolean).join(' · '),run:()=>patch('objetivos',m.id,{hitos:{...(objById(m.id).hitos||{}),...hi}})});
+   if(pq!==undefined&&String(pq).trim()!==(m.porque||''))out.push({k:'q:'+m.id,t:'Por qué te importa',v:String(pq).trim()||'(vacío)',n:m.texto,run:()=>patch('objetivos',m.id,{porque:String(pq).trim().slice(0,200)})})}
+  const p=(d.primero||{})[m.id];if(p&&(p.texto||'').trim()){const fe=/^\d{4}-\d{2}-\d{2}$/.test(p.fecha||'')?p.fecha:anSugerida();out.push({k:'p:'+m.id,ord:3,t:'Primer pasito, el '+fechaCorta(fe)+(p.hora?' a las '+p.hora:''),v:p.texto.trim(),n:[(p.donde||'').trim(),m.texto].filter(Boolean).join(' · '),
+   run:()=>add('tareas',{texto:p.texto.trim(),fecha:fe,hora:p.hora||'',donde:(p.donde||'').trim(),obj:objById(m.id)?m.id:'',hecha:false})})}});
+ (d.habitos||[]).filter(h=>(h.nombre||'').trim()&&!S.habitos.some(x=>x.id===h.id)).forEach(h=>out.push({k:'a:'+h.id,ord:4,t:'Hábito, '+(+h.meta||3)+(+h.meta===1?' vez':' veces')+' por semana',v:h.nombre.trim(),n:habDet(h),run:()=>add('habitos',{id:h.id,nombre:h.nombre.trim().slice(0,80),meta:Math.min(7,Math.max(1,+h.meta||3)),obj:'',hechos:{},tras:(h.tras||'').trim(),mini:(h.mini||'').trim(),vez:(h.vez||'').trim()})}));
+ (d.dejo||[]).filter(x=>(x.texto||'').trim()).forEach(x=>out.push({k:'d:'+x.id,ord:5,t:'A pendientes, sin día',v:x.texto.trim(),run:()=>add('tareas',{id:x.id,texto:x.texto.trim(),fecha:'',hecha:false,dejo:true})}));
+ return out.map((x,i)=>({...x,i,ord:x.ord===undefined?0:x.ord})).sort((a,b)=>a.ord-b.ord||a.i-b.i)}
+let anBusy=false;
+async function anAplicar(){if(anBusy)return;anBusy=true;try{await anFlush();const d=anDoc(),f=d.fuera||{},c=anCambios(d),si=c.filter(x=>!f[x.k]);
+ for(const x of si){await x.run();if(mode==='db')await new Promise(r=>setTimeout(r,15))}
+ // lo destildado sigue en el borrador; lo que pasó sale de ahí para no volver a proponerlo
+ const ok=k=>si.some(x=>x.k===k),sin=(o,pre)=>Object.fromEntries(Object.entries(o||{}).filter(([id])=>!ok(pre+id)&&!ok('m:'+id)));
+ const metas=(d.metas||[]).filter(m=>!ok('m:'+m.id));
+ anSet({metas,habitos:(d.habitos||[]).filter(h=>!ok('a:'+h.id)),dejo:(d.dejo||[]).filter(x=>!ok('d:'+x.id)),primero:Object.fromEntries(Object.entries(d.primero||{}).filter(([id])=>!ok('p:'+id))),
+  hitos:sin(d.hitos,'h:'),pq:sin(d.pq,'q:'),palabra:ok('pal')?'':d.palabra||'',foco:metas.length?anFoco(d):null,fuera:Object.fromEntries(Object.entries(f).filter(([k])=>!ok(k))),listo:todayS(),paso:'final'});
+ await anFlush();dlgClose(anDlg);location.hash='#hoy';toast(si.length?'Tu 2027 ya está en la agenda':'Guardado')}finally{anBusy=false}}
+function anRender(foco){const d=anDoc(),ks=anPasos(d);if(!ks.includes(anK))anK=ks.includes(d.paso)?d.paso:anK.startsWith('p:')||anK.startsWith('m:')?'foco':ks[0];
+ const i=ks.indexOf(anK),r=anK.startsWith('m:')?anMeta(d,anK.slice(2)):anK.startsWith('p:')?anPrimero(d,anK.slice(2)):AN[anK](d),pt=anParte(anK),fin=anK==='final',hay=fin&&anCambios(d).length;
+ $('#anBox').innerHTML=`<header class="an-top"><div class="seg an-pt">${['Claridad','Orden','Acción'].map((t,n)=>`<button type="button" data-ana="parte" data-n="${n}" aria-pressed="${n===pt}">${t}</button>`).join('')}</div><button type="button" class="x" data-ana="cerrar" aria-label="Cerrar y seguir después">✕</button></header>
+  <div class="prog" role="img" aria-label="Pantalla ${i+1} de ${ks.length}"><i style="width:${Math.round((i+1)/ks.length*100)}%"></i></div>
+  <div class="an-cu"><h2 class="ht" id="anT" tabindex="-1">${esc(r[0])}</h2>${r[1]}</div>
+  <footer class="an-pie"><p class="note" id="anMsg">Se guarda solo. Podés cerrar y seguir después.</p><div class="row">${i?'<button type="button" class="ghost" data-ana="ant">Volver</button>':''}${fin?(hay?'<button type="button" data-ana="aplicar">Pasar a mi agenda</button>':'<button type="button" data-ana="cerrar">Cerrar</button>'):'<button type="button" data-ana="sig">Seguir</button>'}</div></footer>`;
+ const cu=anDlg.querySelector('.an-cu');if(foco==='paso'){cu.scrollTop=0;$('#anT').focus({preventScroll:true})}else if(foco){const el=anDlg.querySelector(foco);if(el)el.focus()}}
+function anIr(k){anK=k;anSet({paso:k});anRender('paso')}
+function anOpen(){if(mode==='db'&&!datosListos){toast(navigator.onLine===false?'Para abrir tus preguntas necesito conexión':'Estoy trayendo tus datos. Probá en un momento');return}
+ const d=anDoc();anK=d.paso||'bien';dlgOpen(anDlg);anRender('paso')}
+const anQ=(k,id,p)=>{const d=anDoc();anSet({[k]:(d[k]||[]).map(x=>x.id===id?{...x,...p}:x)})};
+const anM=(k,id,p)=>{const d=anDoc();anSet({[k]:{...(d[k]||{}),[id]:p}})};
+const anNuevo=n=>{const i=anDlg.querySelector(`[data-annew="${n}"]`),t=i?i.value.trim():'';if(!t&&i)i.focus();return t};
+// si quedó algo escrito en “Sumar” sin tocar el botón, se suma igual al pasar de pantalla
+function anSueltos(){['meta','gente','hab','dejo'].forEach(n=>{const i=anDlg.querySelector(`[data-annew="${n}"]`);if(i&&i.value.trim())anSumar(n,i.value.trim())})}
+function anSumar(n,t){const d=anDoc();if(n==='meta'||n==='gente')anSet({metas:[...(d.metas||[]),{id:newId(),texto:t,area:n==='gente'?'Vínculos':''}]});
+ else if(n==='hab')anSet({habitos:[...(d.habitos||[]),{id:newId(),nombre:t,tras:'',mini:'',vez:'',meta:3}]});
+ else anSet({dejo:[...(d.dejo||[]),{id:newId(),texto:t}]})}
+anDlg.addEventListener('click',ev=>{const b=ev.target.closest('[data-ana]');if(!b)return;const a=b.dataset.ana,id=b.dataset.id,d=anDoc(),ks=anPasos(d);
+ if(a==='sig'||a==='ant'||a==='parte'){anSueltos();const kk=anPasos(anDoc());let j=kk.indexOf(anK)+(a==='sig'?1:-1);if(a==='parte')j=kk.findIndex(k=>anParte(k)===+b.dataset.n);anIr(kk[Math.min(kk.length-1,Math.max(0,j))])}
+ else if(a==='cerrar'){anSueltos();dlgClose(anDlg)}
+ else if(a==='aplicar')anAplicar();
+ else if(a==='ru'){const n=+b.dataset.n;anSet({rueda:{...(d.rueda||{}),[b.dataset.a]:(d.rueda||{})[b.dataset.a]===n?0:n}});b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b&&b.getAttribute('aria-pressed')!=='true'))}
+ else if(a==='pal'){anSet({palabra:b.dataset.p});anRender()}
+ else if(a==='mIdea'){const x=IDEAS[b.dataset.k];anSueltos();anSet({metas:[...(anDoc().metas||[]),{id:newId(),texto:x.t,area:x.a,k:b.dataset.k}]});anRender()}
+ else if(a==='mAdd'){const n=b.dataset.g?'gente':'meta',t=anNuevo(n);if(t){anSumar(n,t);anRender(`[data-annew="${n}"]`)}}
+ else if(a==='mDel'){anSet({metas:(d.metas||[]).filter(m=>m.id!==id)});anRender()}
+ else if(a==='extra'){const k=b.dataset.k,x=EXTRA[k],eid='extra-'+ANIO,otras=(d.metas||[]).filter(m=>m.id!==eid);anSet({extra:k,metas:x[2]?[...otras,{id:eid,texto:x[2],area:'Proyectos',k:'extra',limite:x[3]}]:otras});anRender()}
+ else if(a==='foco'){const f=anFoco(d);if(f.includes(id))anSet({foco:f.filter(i=>i!==id)});else if(f.length>=MAXFOCO){toast('Ya elegiste tres. Tocá una para sacarla.');return}else anSet({foco:[...f,id]});anRender()}
+ else if(a==='hiIdea'){const m=anMetas(d).find(x=>x.id===id),i=anIdea(m),h={...(m.hitos||{}),...((d.hitos||{})[id]||{})};const n={...((d.hitos||{})[id]||{})};TRIM.forEach(([k],q)=>{if(q>=trimHoy()&&!(h[k]||'').trim())n[k]=i.h[q]});anM('hitos',id,n);anRender()}
+ else if(a==='pIdea'){const m=anMetas(d).find(x=>x.id===id);anM('primero',id,{...((d.primero||{})[id]||{}),texto:anIdea(m).p});anRender()}
+ else if(a==='hAdd'||a==='dAdd'){const n=a==='hAdd'?'hab':'dejo',t=anNuevo(n);if(t){anSumar(n,t);anRender(`[data-annew="${n}"]`)}}
+ else if(a==='hIdea'){const h=IDEAS_H.find(x=>x.n===b.dataset.k);anSueltos();anSet({habitos:[...(anDoc().habitos||[]),{id:newId(),nombre:h.n,tras:h.tras,mini:h.mini,meta:h.meta,vez:h.vez||''}]});anRender()}
+ else if(a==='hDel'){anSet({habitos:(d.habitos||[]).filter(h=>h.id!==id)});anRender()}
+ else if(a==='dDel'){anSet({dejo:(d.dejo||[]).filter(h=>h.id!==id)});anRender()}
+ else if(a==='fr'){const f=d.frena||[],k=b.dataset.k;anSet({frena:f.includes(k)?f.filter(x=>x!==k):[...f,k]});b.setAttribute('aria-pressed',!f.includes(k))}});
+anDlg.addEventListener('input',ev=>{const t=ev.target,D=t.dataset,d=anDoc();
+ if(D.an)anSet({[D.an]:t.value});
+ else if(D.anm)anQ('metas',D.anm,{[D.f]:t.value});
+ else if(D.anh)anQ('habitos',D.anh,{[D.f]:D.f==='meta'?+t.value:t.value});
+ else if(D.and)anQ('dejo',D.and,{texto:t.value});
+ else if(D.anhi)anM('hitos',D.anhi,{...((d.hitos||{})[D.anhi]||{}),[D.t]:t.value});
+ else if(D.anpq)anM('pq',D.anpq,t.value);
+ else if(D.anp)anM('primero',D.anp,{...((d.primero||{})[D.anp]||{}),[D.f]:t.value});
+ else if(D.anf)anSet({fuera:{...(d.fuera||{}),[D.anf]:!t.checked}})});
+anDlg.addEventListener('keydown',ev=>{const n=ev.target.dataset&&ev.target.dataset.annew;if(n&&ev.key==='Enter'){ev.preventDefault();const t=ev.target.value.trim();if(t){anSumar(n,t);anRender(`[data-annew="${n}"]`)}}});
+anDlg.addEventListener('close',()=>{anFlush();renderHoy();renderMetas()});
+anDlg.addEventListener('cancel',anSueltos);
+function anTxt(){const d=anDoc();if(!anBase()&&!anPend)return{b:'Empezar',t:'Unas preguntas cortas para ordenar tu año: qué querés, por dónde empezar y qué te frena. Se guarda solo y podés seguir otro día.'};
+ const ks=anPasos(d),i=Math.max(0,ks.indexOf(d.paso)),c=anCambios(d).length;
+ if(d.listo&&!c)return{listo:true,b:'Ver o cambiar mis respuestas',t:'Tu año ya está en la agenda. Podés volver a las preguntas cuando quieras.'};
+ return{sigue:true,b:'Seguir donde quedé',t:'Vas por la pantalla '+(i+1)+' de '+ks.length+'.'}}
+function renderAnio(){const el=$('#anCard');if(!el)return;const x=anTxt(),h=`<div class="vbh"><h2 class="ht">Diseñá tu ${ANIO}</h2><button type="button" class="${x.listo?'ghost sm':''}" data-act="anOpen">${x.b}</button></div><p class="note" style="color:var(--ink)">${x.t}</p>`;if(el._h!==h){el.innerHTML=h;el._h=h}}
+// lo que querés para este trimestre, en cada objetivo
+function hitoHoy(o){const t=TRIM[trimHoy()],v=((o.hitos||{})[t[0]]||'').trim();return v?{t:'Para '+t[2],v}:null}
+function hitosForm(o){const h=o.hitos||{},x=hitoHoy(o);return `${x?`<p class="muted">${x.t}: <span style="color:var(--ink)">${esc(x.v)}</span></p>`:''}<details class="agmas"><summary class="note" style="cursor:pointer">${Object.values(h).some(Boolean)?'Ver mi año por trimestres':'Repartirlo en trimestres'}</summary><form data-form="oHitos" data-id="${esc(o.id)}">${TRIM.map(t=>`<label>${t[1]}<input name="${t[0]}" maxlength="140" value="${esc(h[t[0]]||'')}" autocomplete="off"></label>`).join('')}<button class="sm" style="justify-self:start">Guardar</button></form></details>`}
+function habDet(h){return [h.tras?'Después de '+h.tras:'',h.vez?'En vez de '+h.vez:'',h.mini?'Mínimo: '+h.mini:''].filter(Boolean).join(' · ')}
+const habFrio=h=>{const ks=Object.keys(h.hechos||{});if(!ks.length)return false;const l=new Date();l.setDate(l.getDate()-6);return !ks.some(k=>k>=ymd(l))};
+function habForm(h){return `<details class="agmas"><summary class="note" style="cursor:pointer">${habDet(h)?'Cambiar':'Hacerlo más fácil de sostener'}</summary><form data-form="hAjuste" data-id="${esc(h.id)}"><label>Después de<input name="tras" maxlength="60" value="${esc(h.tras||'')}" placeholder="Algo que ya hacés, ej: desayunar" autocomplete="off"></label><label>En un día difícil, alcanza con<input name="mini" maxlength="60" value="${esc(h.mini||'')}" placeholder="La versión de 2 minutos" autocomplete="off"></label><label>En vez de<input name="vez" maxlength="60" value="${esc(h.vez||'')}" placeholder="El hábito que querés dejar (opcional)" autocomplete="off"></label><button class="sm" style="justify-self:start">Guardar</button></form></details>`}
+document.addEventListener('submit',ev=>{const f=ev.target,k=f.dataset.form;if(k!=='oHitos'&&k!=='hAjuste')return;ev.preventDefault();ev.stopImmediatePropagation();const v=n=>f.elements[n].value.trim();
+ if(k==='oHitos'){const o=objById(f.dataset.id);if(o)patch('objetivos',o.id,{hitos:Object.fromEntries(TRIM.map(t=>[t[0],v(t[0])]))})}
+ else patch('habitos',f.dataset.id,{tras:v('tras'),mini:v('mini'),vez:v('vez')});toast('Guardado')},true);
+
+/* ---------- un paso a la vez ----------
+   Colección pasos: {fecha, texto, tarea (id), hora, donde, estado: ''|'hecho'|'suelto', ini, min, trabas:[{m,t}]}.
+   Cada día elegís una cosa, la hacés chiquita, le ponés cuándo y dónde, y arrancás con unos minutos.
+   Si te trabás, propone algo según qué lo frena. Si pasaron días, se vuelve a empezar sin arrastrar lo atrasado. */
+let pa={m:''},paUndo=null,paTick=null;
+const paHoy=()=>S.pasos.filter(p=>p.fecha===todayS()).sort((a,b)=>(a.creado||0)-(b.creado||0));
+const paAct=()=>paHoy().find(p=>!p.estado);
+const paTarea=p=>p&&p.tarea?S.tareas.find(t=>t.id===p.tarea):null;
+function paDias(){const t=todayS();let u='';const v=s=>{if(s&&s<=t&&s>u)u=s};S.tareas.forEach(x=>x.hecha&&v(x.hechaEl));S.habitos.forEach(h=>Object.keys(h.hechos||{}).forEach(v));S.pasos.forEach(p=>p.estado==='hecho'&&v(p.fecha));
+ return u?Math.round((parse(t)-parse(u))/864e5):0}
+function paCand(){const t=todayS(),out=[],vis=new Set(),lim=new Date();lim.setDate(lim.getDate()-10);const l=ymd(lim);
+ const sum=(x,p)=>{const k=x?x.id:'p'+p.id;if(vis.has(k)||out.length>=4)return;vis.add(k);out.push(x?{id:x.id,t:x.texto,p:p?p.texto:'',pid:p?p.id:''}:{t:p.texto,p:p.texto,pid:p.id})};
+ S.pasos.filter(p=>!p.estado&&p.fecha<t&&p.fecha>=l).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,1).forEach(p=>{const x=paTarea(p);if(!x||!x.hecha)sum(x,p)});
+ const pend=S.tareas.filter(x=>!x.hecha);pend.filter(x=>x.foco===t).forEach(x=>sum(x));
+ const ob=enFoco().map(o=>o.id);ob.forEach(o=>pend.filter(x=>x.obj===o&&(!x.fecha||x.fecha<=t)).sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')).slice(0,1).forEach(x=>sum(x)));
+ pend.filter(x=>x.fecha===t).forEach(x=>sum(x));pend.filter(x=>x.dejo).sort((a,b)=>(a.creado||0)-(b.creado||0)).forEach(x=>sum(x));
+ atrasadas().sort((a,b)=>(a.fecha||a.semana).localeCompare(b.fecha||b.semana)).forEach(x=>sum(x));return out}
+const paFin=p=>p.ini?+p.ini+(+p.min||10)*60000:0;
+const paReloj=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const paB=(t,a,x,c)=>`<button type="button" class="${c||''}" data-pa="${a}" ${x||''}>${esc(t)}</button>`;
+function paHTML(){const p=paAct(),hechos=paHoy().filter(x=>x.estado==='hecho'),tag=t=>`<span class="tag o">${t}</span>`;
+ if(pa.m==='cerrar'){const x=S.tareas.find(t=>t.id===pa.tarea);if(x&&!x.hecha)return tag('Paso hecho')+(pa.falta?`<span class="v">¿Cuál es el próximo pedacito?</span><input data-pai="prox" value="${esc(pa.prox||'')}" maxlength="140" placeholder="Así mañana ya sabés por dónde seguir" aria-label="Próximo pedacito" autocomplete="off"><div class="row pa-b">${paB('Dejarlo para mañana','prox')}${paB('Ahora no','volver','','ghost')}</div>`:`<span class="v">¿Con eso quedó lista “${esc(corto(x.texto,60))}”?</span><div class="row pa-b">${paB('Sí, lista','lista')}${paB('Todavía falta','falta','','ghost')}</div>`)}
+ if(p&&pa.m==='traba'){const f=pa.f&&freno(pa.f),mias=(anDoc().frena||[]),st=(anDoc().siTraba||'').trim();
+  if(!f)return tag('Me trabé')+`<span class="v">¿Qué lo está frenando?</span>${st?`<p class="note" style="color:var(--ink)">Tu plan: cuando me trabe, voy a ${esc(st)}</p>`:''}<div class="seg chips">${FRENOS.slice().sort((a,b)=>mias.includes(b[0])-mias.includes(a[0])).map(x=>paB(x[1],'freno',`data-k="${x[0]}"`)).join('')}</div>${paB('Volver al paso','volver','','ghost sm')}`;
+  const ach=f[3]==='achicar'||pa.ach;
+  return tag(esc(f[1]))+`<span class="v">${esc(f[2])}</span>`+(ach?`<input data-pai="chico" value="${esc(pa.chico||'')}" maxlength="140" placeholder="Más chiquito que: ${esc(corto(p.texto,40))}" aria-label="Un pedacito más chico" autocomplete="off"><div class="row pa-b">${paB('Empezar con eso','achicar')}</div>`:
+   `<div class="row pa-b">${f[3]==='diez'?paB('Empezar 10 minutos','ini','data-n="10"'):f[3]==='dos'?paB('Empezar 2 minutos','ini','data-n="2"'):f[3]==='manana'?paB('Pasarlo a mañana','manana'):paB('Soltarlo','soltar')}</div>`)+
+   `<div class="seg chips pa-o">${ach?'':paB('Hacerlo más chico','ach')}${f[3]==='manana'?'':paB('Mañana','manana')}${f[3]==='soltar'?'':paB('Soltarlo','soltar')}${paB('Volver','volver')}</div>`}
+ if(p){const x=paTarea(p),de=x&&nrm(x.texto)!==nrm(p.texto)?`<p class="note" style="color:var(--ink)">Para: ${esc(x.texto)}</p>`:'';
+  if(p.ini){const r=paFin(p)-Date.now();if(r>0)return tag('En marcha')+`<span class="v">${esc(p.texto)}</span><span class="pa-r" id="paR" role="timer">${paReloj(r)}</span>${de}<div class="row pa-b">${paB('Ya está','hecho')}${paB('Me trabé','traba','','ghost')}</div>`;
+   return tag('Se cumplió el tiempo')+`<span class="v">Ya arrancaste, que era lo que costaba.</span><p class="note" style="color:var(--ink)">${esc(p.texto)}</p><div class="row pa-b">${paB('Ya está','hecho')}${paB('Sigo 10 más','ini','data-n="10"','ghost')}</div><div class="seg chips pa-o">${paB('Lo sigo después','pausa')}${paB('Me trabé','traba')}</div>`}
+  const cu=[p.hora?'A las '+p.hora:'Hoy',p.donde||''].filter(Boolean).join(', ');
+  return tag('Tu paso de hoy')+`<p class="note" style="color:var(--ink)"><b>${esc(cu)}</b></p><span class="v">${esc(p.texto)}</span>${de}<div class="row pa-b">${paB('Empezar 10 minutos','ini','data-n="10"')}${paB('Ya está','hecho','','ghost')}</div><div class="seg chips pa-o">${paB('Me trabé','traba')}${paB('Cambiarlo','cambiar')}</div>`}
+ if(pa.m==='armar'){const ds=[...new Set(S.pasos.slice().reverse().map(x=>(x.donde||'').trim()).filter(Boolean))].slice(0,3);
+  return tag('Hacelo chiquito')+`<p class="note" style="color:var(--ink)">${esc(pa.t)}</p><label>¿Cuál es el primer pedacito? Que entre en 10 minutos<input data-pai="txt" value="${esc(pa.txt||'')}" maxlength="140" placeholder="Ej: abrir el archivo y escribir un renglón" autocomplete="off"></label>
+   <div class="seg" role="group" aria-label="Cuándo">${paB('Ahora','cu','data-k="ya" aria-pressed="'+(pa.cu!=='luego')+'"')}${paB('Más tarde','cu','data-k="luego" aria-pressed="'+(pa.cu==='luego')+'"')}</div>
+   <div class="row">${pa.cu==='luego'?`<label>¿A qué hora?<input type="time" data-pai="hora" value="${esc(pa.hora||'')}"></label>`:''}<label>¿Dónde?<input data-pai="donde" value="${esc(pa.donde||'')}" maxlength="60" placeholder="Ej: en el escritorio" autocomplete="off"></label></div>
+   ${ds.length?`<div class="seg chips pa-o">${ds.map(x=>paB(x,'donde',`data-k="${esc(x)}"`)).join('')}</div>`:''}${pa.cu==='luego'&&avisosOk()?`<label class="pa-av"><input type="checkbox" class="chk" data-pai="avisar" ${pa.avisar?'checked':''}> Avisarme a esa hora</label>`:''}
+   <div class="row pa-b">${paB(pa.cu==='luego'?'Listo':'Empezar 10 minutos','guardar')}${paB('Volver','volver','','ghost')}</div>`}
+ if(hechos.length&&pa.m!=='elegir')return tag('Paso de hoy hecho')+`<span class="v">${esc(hechos[hechos.length-1].texto)} ✓</span><p class="note" style="color:var(--ink)">${hechos.length>1?'Ya van '+hechos.length+' hoy. ':''}Con esto alcanza. Si te quedan ganas, sumá otro.</p>${paB('Otro pasito','elegir','','ghost sm')}`;
+ const c=paCand(),dd=paDias(),na=atrasadas().length,vuelta=dd>=3&&!hechos.length;
+ return tag(vuelta?'Volver a empezar':'Un paso a la vez')+`<span class="v">${vuelta?'Hoy arrancás de nuevo, con una sola cosa.':hechos.length?'¿Cuál es el próximo?':'¿Qué querés mover hoy?'}</span>`+
+  (c.length?`<div class="an-op pa-c">${c.map((x,i)=>`<button type="button" data-pa="cand" data-i="${i}"><b>${esc(corto(x.t,80))}</b>${x.p&&nrm(x.p)!==nrm(x.t)?`<span>Quedaste en: ${esc(corto(x.p,60))}</span>`:''}</button>`).join('')}</div>`:'')+
+  `<div class="an-add"><input data-pai="libre" value="${esc(pa.libre||'')}" maxlength="140" placeholder="${c.length?'Otra cosa':'Una cosa que quieras hacer'}" aria-label="Escribir otra cosa" enterkeyhint="done" autocomplete="off"><button type="button" class="sm" data-pa="libre">Elegir</button></div>`+
+  (paUndo?`<p class="note" style="color:var(--ink)">${paUndo.length===1?'Dejé 1 tarea en pendientes, sin día.':'Dejé '+paUndo.length+' tareas en pendientes, sin día.'} <button type="button" class="tlink" style="text-decoration:underline;display:inline" data-pa="undo">Deshacer</button></p>`:na>=(vuelta?1:4)?`${paB(na===1?'Dejar lo atrasado en pendientes':'Dejar las '+na+' atrasadas en pendientes','despejar','','ghost sm')}`:'')}
+function renderPaso(fuerza){const box=$('#hoyPaso');if(!box)return;const a=document.activeElement;
+ if(!fuerza&&a&&box.contains(a)&&a.matches('input'))return;
+ const h=paHTML();if(box._h!==h){box.innerHTML=h;box._h=h}
+ clearInterval(paTick);const p=paAct();if(p&&p.ini&&!pa.m&&paFin(p)>Date.now())paTick=setInterval(()=>{const q=paAct(),r=q?paFin(q)-Date.now():0,el=$('#paR');if(el&&r>0)el.textContent=paReloj(r);else{clearInterval(paTick);renderPaso()}},500)}
+function paVer(m,o){pa={m:m||'',...(o||{})};renderPaso(true)}
+const paTraba=(p,k)=>patch('pasos',p.id,{trabas:[...(p.trabas||[]),{m:k,t:Date.now()}].slice(-20)});
+async function paGuardar(){const hoy=todayS(),u=pa,txt=(u.txt||'').trim()||u.t,luego=u.cu==='luego',hora=luego?u.hora||'':'';if(luego&&!hora){toast('Elegí una hora');return}
+ let av=null;if(luego&&u.avisar&&avisosOk()){av=avisoTarea(hoy,hora);if(!(av>Date.now())){toast('Esa hora ya pasó: elegí otra');return}}
+ pa={m:''};const lugar=focoHoy().length<MAXFOCO;let tid=u.id;const x=tid&&S.tareas.find(t=>t.id===tid);
+ if(x){const q={};if(!x.fecha||x.fecha<hoy){q.fecha=hoy;q.semana='';if(x.hora&&!hora)q.hora=''}if(hora&&(q.fecha||x.fecha)===hoy)q.hora=hora;if(x.foco!==hoy&&lugar&&(q.fecha||x.fecha)===hoy)q.foco=hoy;if(av)q.aviso=av;if(Object.keys(q).length)await patch('tareas',x.id,q)}
+ else{tid=newId();const o={id:tid,texto:u.t,fecha:hoy,hecha:false};if(hora)o.hora=hora;if(lugar)o.foco=hoy;if(av)o.aviso=av;await add('tareas',o)}
+ if(u.pid)await patch('pasos',u.pid,{estado:'suelto'});
+ await add('pasos',{fecha:hoy,texto:txt,tarea:tid,hora,donde:(u.donde||'').trim(),estado:'',ini:luego?null:Date.now(),min:10});
+ renderPaso(true);toast(luego?'Listo: a las '+hora:'Dale, son 10 minutos')}
+async function paClic(a,b){const p=paAct(),mn=manana();
+ if(a==='cand'){const c=paCand()[+b.dataset.i];if(c)paVer('armar',{id:c.id,t:c.t,txt:c.p||'',pid:c.pid})}
+ else if(a==='libre'){const t=(pa.libre||'').trim();if(!t){$('#hoyPaso [data-pai=libre]').focus();return}paVer('armar',{t})}
+ else if(a==='cu'){pa.cu=b.dataset.k;renderPaso(true)}
+ else if(a==='donde'){pa.donde=b.dataset.k;renderPaso(true)}
+ else if(a==='guardar')await paGuardar();
+ else if(a==='elegir')paVer('elegir');
+ else if(a==='volver')paVer('');
+ else if(a==='lista'){const id=pa.tarea;pa={m:''};await patch('tareas',id,{hecha:true,hechaEl:todayS()});renderPaso(true);toast('¡Bien ahí!')}
+ else if(a==='falta'){pa.falta=true;renderPaso(true);const i=$('#hoyPaso [data-pai=prox]');if(i)i.focus()}
+ else if(a==='prox'){const t=(pa.prox||'').trim(),id=pa.tarea;if(!t){$('#hoyPaso [data-pai=prox]').focus();return}const x=S.tareas.find(q=>q.id===id);pa={m:''};
+  await add('pasos',{fecha:mn,texto:t,tarea:id,hora:'',donde:'',estado:'',ini:null,min:10});if(x&&(!x.fecha||x.fecha<=todayS()))await patch('tareas',id,{fecha:mn,semana:'',foco:'',hora:''});renderPaso(true);toast('Mañana seguís por ahí')}
+ else if(a==='despejar'){const ts=atrasadas();paUndo=ts.map(t=>({id:t.id,fecha:t.fecha||'',semana:t.semana||'',hora:t.hora||'',foco:t.foco||''}));for(const t of ts)await patch('tareas',t.id,{fecha:'',semana:'',hora:'',foco:''});renderPaso(true)}
+ else if(a==='undo'){const l=paUndo||[];paUndo=null;for(const {id,...o} of l)if(S.tareas.some(t=>t.id===id))await patch('tareas',id,o);renderPaso(true)}
+ else if(!p)paVer('');
+ else if(a==='ini'){pa={m:''};await patch('pasos',p.id,{ini:Date.now(),min:+b.dataset.n||10});renderPaso(true)}
+ else if(a==='pausa'){await patch('pasos',p.id,{ini:null});renderPaso(true)}
+ else if(a==='hecho'){pa=p.tarea?{m:'cerrar',tarea:p.tarea}:{m:''};await patch('pasos',p.id,{estado:'hecho'});renderPaso(true)}
+ else if(a==='traba')paVer('traba');
+ else if(a==='freno'){pa={m:'traba',f:b.dataset.k};await paTraba(p,b.dataset.k);renderPaso(true)}
+ else if(a==='ach'){pa.ach=true;renderPaso(true)}
+ else if(a==='achicar'){const t=(pa.chico||'').trim();if(!t){$('#hoyPaso [data-pai=chico]').focus();return}pa={m:''};await patch('pasos',p.id,{texto:t,ini:Date.now(),min:5});renderPaso(true)}
+ else if(a==='cambiar'){const x=paTarea(p);paVer('armar',{id:x?x.id:'',t:x?x.texto:p.texto,txt:p.texto,pid:p.id,hora:p.hora,donde:p.donde,cu:p.hora?'luego':'ya'})}
+ else if(a==='manana'||a==='soltar'){const x=paTarea(p),m=a==='manana';pa={m:''};await patch('pasos',p.id,m?{fecha:mn,ini:null,hora:''}:{estado:'suelto',ini:null});
+  if(x&&!x.hecha&&(!x.fecha||x.fecha<=todayS()))await patch('tareas',x.id,{fecha:m?mn:'',semana:'',foco:'',hora:''});renderPaso(true);toast(m?'Pasó a mañana':'Queda en pendientes, sin día')}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pa]');if(b)paClic(b.dataset.pa,b)});
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset&&t.dataset.pai;if(k)pa[k]=t.type==='checkbox'?t.checked:t.value});
+document.addEventListener('keydown',ev=>{const k=ev.target.dataset&&ev.target.dataset.pai;if(!k||ev.key!=='Enter')return;ev.preventDefault();const a={libre:'libre',txt:'guardar',donde:'guardar',hora:'guardar',chico:'achicar',prox:'prox'}[k];ev.target.blur();if(a)paClic(a,ev.target)});
+// para el cierre de la semana: pasos hechos y qué fue lo que más frenó
+function paSemana(k,fin){const ps=S.pasos.filter(p=>p.fecha>=k&&p.fecha<=fin),n=ps.filter(p=>p.estado==='hecho').length,c={};ps.forEach(p=>(p.trabas||[]).forEach(t=>c[t.m]=(c[t.m]||0)+1));
+ const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0],f=top&&top[1]>1?freno(top[0]):null;return(n?' Pasos chiquitos: '+n+'.':'')+(f?' Lo que más apareció: “'+f[1]+'”. Para probar: '+f[2]:'')}
+
 /* ---------- acciones ---------- */
 const EMAIL=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 document.addEventListener('submit',async ev=>{const f=ev.target;const k=f.dataset.form;if(!k)return;ev.preventDefault();const fd=new FormData(f);fd.delete('foto');const v=Object.fromEntries(fd);
@@ -999,7 +1270,7 @@ document.addEventListener('submit',async ev=>{const f=ev.target;const k=f.datase
   await add('objetivos',on);
   f.reset();toast(foco?'Objetivo sumado y en foco':'Objetivo sumado. Ya tenés tres en foco: este quedó en “Otros”.')}
  else if(k==='habito'){const nombre=(v.nombre||'').trim();if(!nombre)return;const meta=Math.min(7,Math.max(1,parseInt(v.meta,10)||7));
-  await add('habitos',{nombre:nombre.slice(0,80),meta,obj:objById(v.obj)?v.obj:'',hechos:{}});f.reset();toast('Hábito sumado')}
+  await add('habitos',{nombre:nombre.slice(0,80),meta,obj:objById(v.obj)?v.obj:'',hechos:{},tras:(v.tras||'').trim(),mini:(v.mini||'').trim(),vez:(v.vez||'').trim()});f.reset();toast('Hábito sumado')}
  else if(k==='comida'){const id=newId();const file=f.elements.foto&&f.elements.foto.files&&f.elements.foto.files[0];
   const co={id,fecha:v.fecha||todayS(),momento:v.momento,que:v.que.trim(),nota:(v.nota||'').trim()};if(v.casera)co.casera=true;if(SENTIR.includes(cSentir))co.sentir=cSentir;
   await add('comida',co);f.elements.que.value='';f.elements.nota.value='';f.elements.casera.checked=false;cSentir='';if(f.elements.foto)f.elements.foto.value='';
@@ -1039,6 +1310,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  else if(a==='pNext'){pM.setMonth(pM.getMonth()+1);renderPlata()}
  else if(a==='cDay'){$('#cFecha').value=b.dataset.d;renderComida()}
  else if(a==='mSel'){if(skDirty)skSave(true);mSel=b.dataset.k;renderMeses()}
+ else if(a==='anOpen'){anOpen()}
  else if(a==='qOpen'){qOpen()}
  else if(a==='tEdit'){tEdit(b.dataset.id)}
  else if(a==='tClose'){dlgClose(tDlg)}
