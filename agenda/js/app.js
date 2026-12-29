@@ -36,8 +36,8 @@ const CATS_I=['Sueldo','Ventas','Trabajos extra','Otros'];
 
 const IC={"hoy": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/>", "agenda": "<rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 3v4M16 3v4'/>", "metas": "<path d='M5 21V4M5 4h13l-2.5 4.5L18 13H5'/>", "comida": "<path d='M3 12h18a9 9 0 0 1-18 0z'/><path d='M8.5 8.5c0-2 2-2 2-4M13.5 8.5c0-2 2-2 2-4'/>", "plata": "<path d='M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z'/><path d='M4 7a2 2 0 0 1 2-3h10v3M15.5 13.5h4.5'/>", "marcas": "<path d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z'/><circle cx='8' cy='8' r='1.5'/>", "meses": "<rect x='3' y='3' width='7.5' height='7.5' rx='1.5'/><rect x='13.5' y='3' width='7.5' height='7.5' rx='1.5'/><rect x='3' y='13.5' width='7.5' height='7.5' rx='1.5'/><rect x='13.5' y='13.5' width='7.5' height='7.5' rx='1.5'/>", "ajustes": "<path d='M4 7h9M19 7h1M4 17h1M11 17h9'/><circle cx='16' cy='7' r='2.6'/><circle cx='8' cy='17' r='2.6'/>", "mas": "<path d='M12 5v14M5 12h14'/>", "menu": "<path d='M4 7h16M4 12h16M4 17h16'/>", "izq": "<path d='M12 6l-6 6 6 6M19 6l-6 6 6 6'/>", "car": "<path d='M9 6l6 6-6 6'/>", "dia": "<rect x='4' y='4' width='16' height='16' rx='2'/><path d='M8 9h8M8 13h5'/>", "semana": "<rect x='3' y='4' width='18' height='16' rx='2'/><path d='M9 4v16M15 4v16'/>", "tabla": "<rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 10h18M10 10v10'/>", "tablero": "<rect x='3' y='4' width='5' height='16' rx='1.4'/><rect x='9.6' y='4' width='5' height='11' rx='1.4'/><rect x='16.2' y='4' width='5' height='7' rx='1.4'/>", "lista": "<path d='M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'/>", "barras": "<path d='M4 6h15M4 12h10M4 18h6'/>", "hoja": "<path d='M6 3h9l4 4v14H6z'/><path d='M14 3v5h5M9 13h7M9 17h5'/>", "journal": "<path d='M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14'/><path d='M16 9.5l2.5-.4'/>", "foto": "<rect x='3' y='5' width='18' height='15' rx='2'/><circle cx='8.5' cy='10' r='1.6'/><path d='M4 18l5-5 3.5 3.5L16 12l5 5'/>", "carita": "<path d='M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7z'/><path d='M20 13h-5a2 2 0 0 0-2 2v5M9 9h.01M15 9h.01M9 13c.8.8 1.6 1.1 2.6 1.1'/>", "letra": "<path d='M5 19L11 5h2l6 14M7.5 14h9'/>", "cinta": "<path d='M3 8l2 1.5L3 11l2 1.5L3 14l2 2h14l2-1.5-2-1.5 2-1.5-2-1.5L21 8z'/>", "lapiz": "<path d='M4 20l1-4L16.5 4.5l3 3L8 19z'/><path d='M14 7l3 3'/>", "resalta": "<path d='M9 14l-3 3 1.5 1.5L10 18l9-9-4-4-9 9zM4 21h12'/>", "undo": "<path d='M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3'/>", "ok": "<path d='M5 12.5l4.5 4.5L19 7'/>", "marco": "<rect x='4' y='3' width='16' height='18' rx='1.5'/><path d='M7.500 6.500h9v9h-9z'/>", "menos": "<path d='M5 12h14'/>", "girar": "<path d='M19 5v5h-5'/><path d='M19 10a7.500 7.500 0 1 0 .5 4.500'/>", "girari": "<path d='M5 5v5h5'/><path d='M5 10a7.500 7.500 0 1 1-.5 4.500'/>", "arriba": "<rect x='9' y='4' width='11' height='11' rx='1.500'/><path d='M6 9H4v11h11v-2'/>", "abajo": "<rect x='4' y='9' width='11' height='11' rx='1.500'/><path d='M9 6V4h11v11h-2'/>", "dup": "<rect x='8' y='8' width='12' height='12' rx='2'/><path d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11.500v5M11.500 14h5'/>", "tacho": "<path d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'/>", "redo": "<path d='M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3'/>", "goma": "<path d='M9 19l-5-5a1.5 1.5 0 0 1 0-2l8-8a1.5 1.5 0 0 1 2 0l5 5a1.5 1.5 0 0 1 0 2l-8 8zM8.500 7.500l7 7M9 19h11'/>", "lazo": "<path d='M7 16c-2.500-1-4-3-4-5.500C3 6.500 7 4 12 4s9 2.500 9 6.500S17 17 12 17c-1.500 0-3-.2-4-.6' stroke-dasharray='3 2.500'/><path d='M7 16a1.800 1.800 0 1 0 1 1.600c0 1.500-.8 2.700-2.500 3.400'/>", "grande": "<path d='M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'/>", "cel": "<rect x='7' y='3' width='10' height='18' rx='2.500'/><path d='M11 18h2'/>"};
 /* ---------- datos ---------- */
-const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[],marcas:[],marcasPend:[],plan:[],pasos:[],dias:[]};
-const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos','marcas','marcasPend','plan','pasos','dias'];
+const S={tareas:[],eventos:[],comida:[],plata:[],meses:{},semanas:{},perfil:{},compartido:[],objetivos:[],habitos:[],marcas:[],marcasPend:[],plan:[],pasos:[],dias:[],avisos:[]};
+const COLLS=['tareas','eventos','comida','plata','meses','semanas','objetivos','habitos','marcas','marcasPend','plan','pasos','dias','avisos'];
 let mode='none',db=null,sb=null,session=null,uid=null,base=null,meName='',email='';
 const CFG=window.AGENDA_CONFIG||{};
 const supaOk=()=>!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&window.AgendaStore);
@@ -163,7 +163,7 @@ function onSession(ev,s){authReady=true;session=s||null;
    if(pend.u!==u.id){toast('Elegiste otra cuenta de Google. Entrá de nuevo con la tuya.');sb.auth.signOut();return}
    if(s.provider_token){uid=u.id;calTokSet(s.provider_token);calResume=pend.ev||'';if(!calResume)toast('Listo, Google Calendar conectado.')}}
   if(mode!=='db'){uid=u.id;email=(u.email||'').toLowerCase();const md=u.user_metadata||{};meName=(md.full_name||md.name||'').split(' ')[0];
-   mode='db';db=AgendaStore(sb,uid,storeErr);base=db.collection('usuarios').doc(uid);subscribe();vapidLoad();pushCheck(true);
+   mode='db';db=AgendaStore(sb,uid,storeErr);base=db.collection('usuarios').doc(uid);subscribe();avSube();vapidLoad();pushCheck(true);
    if(pend&&ev==='SIGNED_IN')open('db')}
   if(calResume){const id=calResume;let n=0;const tryIt=()=>{if(S.eventos.some(x=>x.id===id)){calResume='';calSend(id)}else if(++n<20)setTimeout(tryIt,500);else calResume=''};setTimeout(tryIt,300)}}
  else if(mode==='db'){location.reload();return}
@@ -176,7 +176,7 @@ function boot(){
  sb.auth.onAuthStateChange((ev,s)=>{clearTimeout(slow);setTimeout(()=>onSession(ev,s),0)});
  loginUI();renderAll();
 }
-function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend','plan','pasos','dias'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
+function open(m){if(m==='local'&&mode!=='db'){mode='local';Object.assign(S,lload());['objetivos','habitos','marcas','marcasPend','plan','pasos','dias','avisos'].forEach(c=>{if(!Array.isArray(S[c]))S[c]=[]});floadLocal();banner('Modo prueba: lo que anotes queda solo en este navegador.')}
  opened=true;$('#cover').classList.add('hide');route();renderAll();atajoAbrir()}
 $('#enter').addEventListener('click',()=>{if(session&&session.user)open('db')});
 $('#gIn').addEventListener('click',()=>{if(sb)signInGoogle()});
@@ -202,8 +202,6 @@ const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)'
 const pushApi=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 let pushSub=null,pushChecked=false,pushBusy=false;
 const hhmm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
-function avisoTag(x){if(!x.aviso||x.hecha||!(+x.aviso>Date.now()))return'';const d=new Date(+x.aviso);
- const dia=ymd(d)===todayS()?'':d.getDate()+'/'+(d.getMonth()+1)+' ';return `<span class="tag av" title="Te aviso ${esc(dia)}a las ${hhmm(+x.aviso)}">aviso ${esc(dia)}${hhmm(+x.aviso)}</span>`}
 // Tarea: la hora elegida el día de la tarea. Sin día: la próxima vez que llegue esa hora (hoy o mañana).
 function avisoTarea(fecha,hora){if(!hora)return null;const [h,m]=hora.split(':').map(Number);
  if(fecha){const d=parse(fecha);d.setHours(h,m,0,0);return d.getTime()}
@@ -246,8 +244,97 @@ function renderAvisos(){const box=$('#avBox');if(!box)return;
  else if(!pushChecked)txt='Revisando…';
  else if(pushSub&&Notification.permission==='granted'){txt='Los avisos están activos en este dispositivo. Te llegan aunque la app esté cerrada.';test=true;off=true}
  else if(Notification.permission==='denied')txt='Los avisos están bloqueados para esta app. Se activan desde la configuración del dispositivo, en Notificaciones.';
- else{txt='Te llegan la pregunta por los gastos y los avisos que les pongas a tareas y eventos aunque la app esté cerrada.'+(isIOS&&!standalone()?' En el iPhone y el iPad, activalos desde la app instalada en la pantalla de inicio.':'');on=!(isIOS&&!standalone())}
+ else{txt='Te llegan la pregunta por los gastos y los avisos de tus tareas y eventos aunque la app esté cerrada.'+(isIOS&&!standalone()?' En el iPhone y el iPad, activalos desde la app instalada en la pantalla de inicio.':'');on=!(isIOS&&!standalone())}
  $('#avTxt').textContent=txt;$('#avOn').hidden=!on;$('#avOn').disabled=pushBusy;$('#avOn').textContent=pushBusy?'Activando…':'Activar avisos';$('#avTest').hidden=!test;$('#avOff').hidden=!off;renderRecordar()}
+
+/* ---------- avisos que insisten ----------
+   Todo lo agendado con día y hora avisa antes y se repite hasta que se toca "Listo, no recordar más".
+   Los horarios los calcula Supabase (agenda_avisos_tocan); acá se repite la misma cuenta para mostrarlos.
+   - Ajuste: perfil.avisos = {antes, cada} en minutos. cada 0 = una sola vez.
+   - insistir:false en una tarea o evento lo apaga para esa cosa.
+   - "Listo" queda en la colección avisos, id '<colección>.<id>', {listo:'AAAA-MM-DDTHH:MM'}: si cambia el día o la hora, vuelve a avisar. */
+const avNum=(v,d)=>/^\d{1,3}$/.test(String(v??''))?+v:d;
+const avCfg=()=>{const a=S.perfil.avisos||{},c=avNum(a.cada,15);return{antes:avNum(a.antes,60),cada:c?Math.max(5,c):0}};
+const avIni=(c,x)=>{const h=String((c==='eventos'?x.desde:x.hora)||'');return /^\d{4}-\d{2}-\d{2}$/.test(x.fecha||'')&&/^\d{2}:\d{2}/.test(h)?x.fecha+'T'+h.slice(0,5):''};
+const avMs=h=>{const d=parse(h.slice(0,10));d.setHours(+h.slice(11,13),+h.slice(14,16),0,0);return d.getTime()};
+const avDeNoche=t=>{const h=new Date(t).getHours();return h<8||h>22};
+function avPasos(ms){const {antes,cada}=avCfg(),p=[ms-antes*6e4];if(cada){for(let t=p[0]+cada*6e4;t<ms;t+=cada*6e4)p.push(t);if(antes)p.push(ms)}
+ return p.filter(t=>t>=ms-36e5||!avDeNoche(t)||avDeNoche(ms))}
+const avYa=new Map();   // lo que se tocó recién, mientras llega a la base
+const avCallado=(c,i,h)=>{const k=c+'.'+i;const v=S.avisos.find(v=>v.id===k);if(v&&v.listo===avYa.get(k))avYa.delete(k);return avYa.has(k)?avYa.get(k)===h:!!v&&v.listo===h};
+// null si no hay nada que avisar; si no, {ms, callado, sig: el próximo aviso, ahora: ya empezó a avisar}
+function avEst(c,x){if(!avisosOk()||x.hecha)return null;const h=avIni(c,x);if(!h)return null;const ms=avMs(h),n=Date.now();if(ms<=n)return null;
+ const no=x.insistir===false,l=(no?[]:avPasos(ms)).concat(x.aviso?[+x.aviso]:[]).sort((a,b)=>a-b),sig=l.find(t=>t>n)||0;
+ return{h,ms,sig,callado:avCallado(c,x.id,h)||(no&&!sig),ahora:!no&&l.length>0&&l[0]<=n&&!!sig}}
+const avActivos=()=>avisosOk()?[['eventos',S.eventos],['tareas',S.tareas]].flatMap(([c,l])=>l.map(x=>({c,x,e:avEst(c,x)}))).filter(o=>o.e&&o.e.ahora&&!o.e.callado).sort((a,b)=>a.e.ms-b.e.ms):[];
+const avFalta=ms=>{const m=Math.max(0,Math.round((ms-Date.now())/6e4)),h=Math.floor(m/60),r=m%60;return m<1?'Es ahora':m===1?'Falta 1 minuto':m<60?'Faltan '+m+' minutos':(h===1?'Falta 1 hora':'Faltan '+h+' horas')+(r?' y '+r+' min':'')};
+const avCuando=ms=>{const s=ymd(new Date(ms));return(s===todayS()?'':s===manana()?'mañana ':fechaCorta(s)+' ')+'a las '+hhmm(ms)};
+const avB=(a,c,i,t,cl,x)=>`<button type="button" class="${cl}" data-av="${a}" data-c="${c}" data-id="${esc(i)}"${x||''}>${t}</button>`;
+function avisoTag(x,c='tareas'){const e=avEst(c,x);
+ if(!e){if(!x.aviso||x.hecha||!(+x.aviso>Date.now()))return'';return `<span class="tag av" title="Te aviso ${esc(avCuando(+x.aviso))}">aviso ${esc(avCuando(+x.aviso).replace('a las ',''))}</span>`}
+ if(e.callado)return avB('ver',c,x.id,'sin avisos','tag av avb',' aria-label="Sin avisos. Tocá para volver a activarlos"');
+ if(e.ahora)return avB('listo',c,x.id,'Listo, no recordar más','sm avl');
+ return e.sig?avB('ver',c,x.id,'aviso '+esc(avCuando(e.sig).replace('a las ','')),'tag av avb',` aria-label="Te aviso ${esc(avCuando(e.sig))}. Tocá para cambiarlo"`):''}
+// lo que está avisando ahora, arriba de todo en Hoy
+function renderAvAhora(){const box=$('#avAhora');if(!box)return;const h=avActivos().map(({c,x,e})=>`<div class="ava"><div><b>${esc(x.titulo||x.texto)}</b><small>${avFalta(e.ms)}, es a las ${hhmm(e.ms)}</small></div>${avB('listo',c,x.id,'Listo, no recordar más','')}</div>`).join('');
+ if(box._h!==h){box.innerHTML=h;box._h=h}box.hidden=!h}
+let avK='';setInterval(()=>{const k=avActivos().map(o=>o.c+o.x.id+avFalta(o.e.ms)).join();if(k!==avK){avK=k;renderAll()}else renderAvDlg()},20000);
+
+// "Listo": se guarda en la cola de siempre (no se pierde sin conexión) y, si vino de una notificación, también va directo al servidor,
+// así alcanza con un toque aunque la agenda no haya terminado de abrir.
+const AVPEND='agenda-listos',avFn=()=>CFG.supabaseUrl.replace(/\/$/,'')+'/functions/v1/agenda-avisos';
+const avPend=()=>{try{const l=JSON.parse(localStorage.getItem(AVPEND)||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}};
+const avPendSet=l=>{try{l.length?localStorage.setItem(AVPEND,JSON.stringify(l)):localStorage.removeItem(AVPEND)}catch(e){}};
+const avSaca=k=>avPendSet(avPend().filter(p=>p.c+'.'+p.i!==k));
+let avMandando=Promise.resolve();
+async function avManda(p){try{const r=await fetch(avFn(),{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({listo:{c:p.c,i:p.i,h:p.h,t:p.t}})});return r.ok&&(await r.json()).listo===true}catch(e){return false}}
+function avSube(){const l=avPend();if(!l.length)return;
+ if(mode==='db'&&db){l.forEach(p=>add('avisos',{id:p.c+'.'+p.i,listo:p.h}));avPendSet([])}
+ else avMandando=Promise.all(l.filter(p=>p.t).map(async p=>{if(await avManda(p))avSaca(p.c+'.'+p.i)}))}
+function avListo(p){const k=p.c+'.'+p.i;avYa.set(k,p.h);
+ if(p.t){avPendSet(avPend().filter(q=>q.c+'.'+q.i!==k).concat({c:p.c,i:p.i,h:p.h,t:p.t}));avMandando=avManda(p).then(ok=>{if(ok)avSaca(k)})}
+ if(mode==='db'&&db){avSaca(k);add('avisos',{id:k,listo:p.h})}
+ avCierraNotis(k);renderAll()}
+async function avVolver(p){const k=p.c+'.'+p.i;avYa.delete(k);avSaca(k);S.avisos=S.avisos.filter(v=>v.id!==k);const x=S[p.c].find(y=>y.id===p.i);
+ await Promise.race([avMandando,new Promise(r=>setTimeout(r,4000))]);await del('avisos',k);if(x&&x.insistir===false)await patch(p.c,p.i,{insistir:true});renderAll()}
+async function avCierraNotis(k){try{const r=await navigator.serviceWorker.getRegistration();(await r.getNotifications()).forEach(n=>{if(n.data&&n.data.cosa===k)n.close()})}catch(e){}}
+
+// La pantalla que se abre al tocar la notificación (o el aviso de una tarea o evento). Va por encima de la entrada: no espera a que carguen los datos.
+const avDlg=$('#avDlg');let avP=null;
+function avVer(p){avP={...p};renderAvDlg();dlgOpen(avDlg)}
+function renderAvDlg(){if(!avP)return;const p=avP,x=S[p.c].find(y=>y.id===p.i);
+ if(x){const h=avIni(p.c,x);if(h&&h!==p.h){p.h=h;delete p.t}p.n=x.titulo||x.texto}
+ const fue=datosListos&&!x,ms=p.h?avMs(p.h):0,paso=ms<=Date.now(),e=x&&avEst(p.c,x),call=avCallado(p.c,p.i,p.h)||!!(e&&e.callado),hecha=!!(x&&x.hecha);
+ const prox=(x&&e?e.sig:avPasos(ms).find(t=>t>Date.now()))||0,act=!fue&&!paso&&!call&&!hecha;
+ $('#avT').textContent=p.n||'Tu recordatorio de las '+p.h.slice(11);
+ $('#avCuando').textContent=fue?'Ya no está en tu agenda':cap1(avCuando(ms))+(paso?'':'. '+avFalta(ms));
+ $('#avNota').textContent=fue?'No te lo recuerdo más.':hecha?'Ya está hecha, así que no te la recuerdo.':paso?'Ya no quedan avisos de esto.':call?'Listo, no te lo recuerdo más.':prox?'El próximo aviso es '+avCuando(prox)+'.':'Ya no quedan avisos de esto.';
+ $('#avSi').hidden=!act;$('#avOtra').hidden=!(call&&!paso&&!fue&&!hecha&&mode==='db');$('#avX').textContent=act?'Seguí recordándomelo':'Cerrar'}
+const avCerrar=()=>{avP=null;dlgClose(avDlg)};avDlg.addEventListener('close',()=>{avP=null});avDlg.addEventListener('click',ev=>{if(ev.target===avDlg)avCerrar()});
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-av]');if(!b)return;const a=b.dataset.av,c=b.dataset.c,i=b.dataset.id;
+ if(a==='cerrar'){avCerrar();return}
+ if(a==='si'){if(avP){avListo(avP);renderAvDlg();toast('Listo, no te lo recuerdo más')}return}
+ if(a==='otra'){if(avP){const p=avP;avVolver(p).then(renderAvDlg);avCerrar();toast('Te lo vuelvo a recordar')}return}
+ const x=S[c].find(y=>y.id===i);if(!x)return;const p={c,i,h:avIni(c,x)};
+ if(a==='listo'){avListo(p);toast('Listo, no te lo recuerdo más')}else avVer(p)});
+const avBien=q=>q&&(q.c==='eventos'||q.c==='tareas')&&typeof q.i==='string'&&q.i&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(q.h||'')?{c:q.c,i:q.i,h:q.h,t:/^[\w-]{32}$/.test(q.t||'')?q.t:'',n:typeof q.n==='string'?q.n.slice(0,120):''}:null;
+// Por si el iPhone abre la agenda sin la dirección del aviso: sw.js deja anotado qué se tocó.
+async function avToque(){try{const r=await caches.match('toque-aviso');if(!r)return;const q=await r.json();for(const k of await caches.keys())await (await caches.open(k)).delete('toque-aviso');
+  const p=avBien(q);if(!p||!(Date.now()-q.cuando<3e5))return;if(avP&&avP.i===p.i){avP.n=avP.n||p.n;renderAvDlg()}else avVer(p)}catch(e){}}
+// Se llama al final de todo, cuando ya está cargado lo que usa la pantalla.
+function avArranca(){
+try{const q=new URLSearchParams(location.search);if(q.get('listo')!==null){const p=avBien({c:q.get('listo'),i:q.get('i'),h:q.get('h'),t:q.get('t')});history.replaceState(null,'',location.pathname+(location.hash||'#hoy'));if(p)avVer(p)}}catch(e){}
+if('serviceWorker' in navigator&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener('message',ev=>{const p=ev.data&&ev.data.agenda==='aviso'&&avBien(ev.data.toque);if(!p)return;if(ev.ports&&ev.ports[0])ev.ports[0].postMessage('ok');avVer(p);avToque()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){avToque();avSube();renderAll()}});window.addEventListener('online',avSube);
+avToque();avSube()}
+
+// Al agendar: qué decir de los avisos
+function avTexto(c,o){const h=avIni(c,o);if(!avisosOk()||!h||o.insistir===false)return'';const s=avPasos(avMs(h)).find(t=>t>Date.now());return s?' Te aviso '+avCuando(s)+(avCfg().cada&&s<avMs(h)?' y cada '+avCfg().cada+' minutos.':'.'):''}
+// Ajustes
+function renderAvCfg(){const f=document.querySelector('[data-form=avcfg]');if(!f)return;f.closest('.aj').hidden=mode!=='db';const a=avCfg();
+ ['antes','cada'].forEach(k=>{const s=f.elements[k];if(document.activeElement===s)return;if(![...s.options].some(o=>+o.value===a[k]))s.add(new Option(a[k]+' minutos',a[k]));s.value=String(a[k])})}
+document.addEventListener('change',ev=>{const f=ev.target.form;if(!f||f.dataset.form!=='avcfg')return;if(!datosListos){toast('Estoy trayendo tus datos. Probá en un momento');renderAvCfg();return}
+ setPerfil({...S.perfil,avisos:{antes:+f.elements.antes.value,cada:+f.elements.cada.value}});toast('Guardado')});
 
 /* ---------- carga rápida ---------- */
 let qD='hoy';
@@ -932,7 +1019,7 @@ const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','d
 function eventoLi(e){const d=e.fecha?parse(e.fecha):null,hoy=e.fecha===todayS();
  const hora=e.desde?esc(e.desde)+(e.hasta?' a '+esc(e.hasta):''):'todo el día';
  const meta=[(hoy?'Hoy':d?cap1(DIAS[d.getDay()]):'')+', '+hora,e.lugar?esc(e.lugar):'',e.invitados&&e.invitados.length?e.invitados.length+' invitad'+(e.invitados.length>1?'os':'o'):''].filter(Boolean).join(' · ');
- return `<li class="ev" style="--c:${evColor(e)}"><span class="evf" aria-hidden="true"><b>${d?d.getDate():''}</b><small>${d?MES3[d.getMonth()]:''}</small></span><span class="grow"><strong>${esc(e.titulo)}</strong><small>${meta}</small></span>${avisoTag(e)}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></li>`}
+ return `<li class="ev" style="--c:${evColor(e)}"><span class="evf" aria-hidden="true"><b>${d?d.getDate():''}</b><small>${d?MES3[d.getMonth()]:''}</small></span><span class="grow"><strong>${esc(e.titulo)}</strong><small>${meta}</small></span>${avisoTag(e,'eventos')}${calBtn(e,'','Pasar a Calendar','Abierto en Calendar')}<button class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></li>`}
 function sumMes(list,y,m){let i=0,g=0;list.forEach(x=>{const d=parse(x.fecha||todayS());if(d.getFullYear()===y&&d.getMonth()===m){x.tipo==='ingreso'?i+=+x.monto:g+=+x.monto}});return{i,g}}
 
 function renderHoy(){const d=new Date();
@@ -1076,7 +1163,7 @@ function agIdx(){const m={};const g=k=>m[k]||(m[k]={t:[],e:[]});
  Object.values(m).forEach(v=>{v.e.sort((a,b)=>(a.desde||'').localeCompare(b.desde||''));v.t.sort((a,b)=>(a.hecha-b.hecha)||(a.hora||'99').localeCompare(b.hora||'99')||((a.creado||0)-(b.creado||0)))});return m}
 function itemsHTML(v,full,only){if(!v)return'';
  const es=only==='t'?[]:only==='nohr'?v.e.filter(e=>!e.desde):v.e,ts=only==='e'?[]:only==='nohr'?v.t.filter(x=>!x.hora):v.t;
- const ev=es.map(e=>[e.desde||'',`<li class="evi" style="--c:${evColor(e)}"><span class="hr${e.desde?'':' td'}">${e.desde?esc(e.desde)+(full&&e.hasta?'–'+esc(e.hasta):''):'todo el día'}</span><span class="grow"><strong>${esc(e.titulo)}</strong>${full&&e.lugar?`<br><span class="muted">${esc(e.lugar)}</span>`:''}</span>${full?avisoTag(e)+calBtn(e,'mini','Pasar a Calendar','En Calendar'):''}<button type="button" class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></li>`]);
+ const ev=es.map(e=>[e.desde||'',`<li class="evi" style="--c:${evColor(e)}"><span class="hr${e.desde?'':' td'}">${e.desde?esc(e.desde)+(full&&e.hasta?'–'+esc(e.hasta):''):'todo el día'}</span><span class="grow"><strong>${esc(e.titulo)}</strong>${full&&e.lugar?`<br><span class="muted">${esc(e.lugar)}</span>`:''}</span>${full?avisoTag(e,'eventos')+calBtn(e,'mini','Pasar a Calendar','En Calendar'):''}<button type="button" class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></li>`]);
  const ta=ts.map(x=>[x.hecha?'~':x.hora||'99',`<li class="${x.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(x.id)}" ${x.hecha?'checked':''} aria-label="Marcar hecha: ${esc(x.texto)}">${x.hora?`<span class="hr">${esc(x.hora)}</span>`:''}${tareaTxt(x)}${full?objTag(x)+avisoTag(x):''}<button type="button" class="x" data-act="del" data-c="tareas" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.texto)}">✕</button></li>`]);
  return ev.concat(ta).map((o,i)=>[o,i]).sort((p,q)=>p[0][0].localeCompare(q[0][0])||p[1]-q[1]).map(o=>o[0][1]).join('')}
 const VACIO={e:'Nada agendado este día.',t:'Nada para hacer todavía.'};
@@ -1296,13 +1383,13 @@ function renderCal(){const el=$('#calTxt');if(!el)return;
  if(!calApi()){el.textContent=mode==='db'?'Los eventos se abren en Google Calendar con todo cargado y los guardás ahí.':'En modo prueba los eventos se abren en Google Calendar con un link.';$('#calCon').style.display='none';return}
  const t=calTokGet();el.textContent=t?'Google Calendar está conectado. Los eventos se agendan directo y Calendar manda las invitaciones.':'Google Calendar se conecta la primera vez que pasás un evento. Google pide volver a confirmar más o menos cada hora de uso.';
  $('#calCon').style.display=t?'none':'inline-flex'}
-function renderAjustes(){renderFondo();renderCal();renderAvisos();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
+function renderAjustes(){renderFondo();renderCal();renderAvisos();renderAvCfg();$('#logout').style.display=mode==='db'?'inline-flex':'none';const f=document.querySelector('[data-form=perfil]');['nombre','panelNombre','panelUrl'].forEach(k=>{if(document.activeElement!==f.elements[k])f.elements[k].value=S.perfil[k]||''});
  $('#privTxt').textContent=mode==='db'?'Entraste con '+(email||'tu cuenta')+'. Todo lo que anotás es privado: lo único que ven otras personas son los gastos que compartís con su mail.':'Estás en modo prueba: los datos quedan solo en este navegador y no se sincronizan.'}
 
 function renderAll(){const n=nombre();$('#coverName').textContent=n?'de '+n:'';
  const pu=S.perfil.panelUrl;const pt=$('#panelTop');
  if(pu&&/^https:\/\//i.test(pu)){pt.href=pu;pt.target='_blank';pt.rel='noopener';pt.textContent=(S.perfil.panelNombre||'Mi panel')+' ↗';pt.classList.remove('vacio')}else{pt.href='#ajustes';pt.removeAttribute('target');pt.textContent='Sumar mi panel';pt.classList.add('vacio')}
- renderLado();renderHoy();renderHoyMas();renderAgenda();renderMetas();renderComida();renderPlata();renderMarcas();renderJournal();renderMeses();renderAjustes();hojas()}
+ renderLado();renderAvAhora();renderAvDlg();renderHoy();renderHoyMas();renderAgenda();renderMetas();renderComida();renderPlata();renderMarcas();renderJournal();renderMeses();renderAjustes();hojas()}
 
 /* ---------- hoy: todo junto (comidas, topes del mes y metas) y el + rápido para tarea, gasto o comida ----------
    Usa lo que sumaron los cambios de Plata, Comida y Metas cuando están; si alguno no está, esa parte se adapta o no aparece. */
@@ -1785,17 +1872,17 @@ document.addEventListener('submit',async ev=>{const f=ev.target;const k=f.datase
  if(k==='tarea'||k==='tareaHoy'){if(!v.texto.trim())return;await add('tareas',{texto:v.texto.trim(),fecha:k==='tareaHoy'?todayS():(v.fecha||''),hecha:false});f.reset();toast('Tarea anotada')}
  else if(k==='item'){const texto=(v.texto||'').trim();if(!texto)return;const dia=v.fecha||'',hora=v.hora||'';
   if(aTipo==='tarea'){if(hora&&!dia){toast('Elegí el día para esa hora');return}
-   const o={texto,hecha:false,fecha:dia};if(hora)o.hora=hora;
+   const o={texto,hecha:false,fecha:dia};if(hora){o.hora=hora;if(!v.insistir)o.insistir=false}
    const av=avisosOk()?avisoTarea(o.fecha,v.avisoHora):null;if(av!==null){if(av<=Date.now()){toast('Esa hora ya pasó: elegí otra o sacá el aviso');return}o.aviso=av}
    await add('tareas',o);
-   ['texto','hora','avisoHora'].forEach(n=>f.elements[n].value='');if(o.aviso)avisoGuardado();else toast(dia?'Tarea anotada':'Tarea anotada en pendientes');renderAgenda()}
+   ['texto','hora','avisoHora'].forEach(n=>f.elements[n].value='');f.elements.insistir.checked=true;const at=avTexto('tareas',o);if(o.aviso&&!at)avisoGuardado();else toast((dia?'Tarea anotada':'Tarea anotada en pendientes')+(at?'.'+at:''));renderAgenda()}
   else{if(!dia){toast('Elegí un día para el evento');return}
    const inv=(v.invitados||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);const bad=inv.filter(x=>!EMAIL.test(x));
    if(bad.length){toast('Revisá este mail: '+bad[0]);return}
    if(hora&&v.hasta&&v.hasta<=hora){toast('La hora de fin tiene que ser después del inicio');return}
    const av=avisosOk()?avisoEvento(dia,hora,v.avisoAntes):null;if(av!==null&&av<=Date.now()){toast('El momento del aviso ya pasó: elegí otro o sacá el aviso');return}
-   const id=newId();const eo={id,titulo:texto,fecha:dia,desde:hora,hasta:hora?v.hasta||'':'',lugar:(v.lugar||'').trim(),invitados:inv,notas:(v.notas||'').trim(),enviado:false};if(av!==null)eo.aviso=av;await add('eventos',eo);
-   aRec=id;['texto','hora','hasta','lugar','invitados','notas','avisoAntes'].forEach(n=>f.elements[n].value='');renderAgenda();if(av!==null&&!pushSub)avisoGuardado();else toast(calApi()?'Evento guardado. Tocá “Pasar a Calendar” para agendarlo.':'Evento guardado. Pasalo a Calendar para agendarlo.')}}
+   const id=newId();const eo={id,titulo:texto,fecha:dia,desde:hora,hasta:hora?v.hasta||'':'',lugar:(v.lugar||'').trim(),invitados:inv,notas:(v.notas||'').trim(),enviado:false};if(av!==null)eo.aviso=av;if(hora&&!v.insistir)eo.insistir=false;await add('eventos',eo);
+   aRec=id;['texto','hora','hasta','lugar','invitados','notas','avisoAntes'].forEach(n=>f.elements[n].value='');f.elements.insistir.checked=true;renderAgenda();const at=avTexto('eventos',eo);if(av!==null&&!pushSub)avisoGuardado();else toast(at?'Evento guardado.'+at:calApi()?'Evento guardado. Tocá “Pasar a Calendar” para agendarlo.':'Evento guardado. Pasalo a Calendar para agendarlo.')}}
  else if(k==='vbFrase'){const t=(v.t||'').trim().slice(0,90);if(!t)return;const l=vbList();await vbSet([...l,{id:newId(),tipo:'frase',t,bg:l.length%VBC.length}]);f.reset();f.hidden=true;toast('Frase sumada')}
  else if(k==='dia'||k==='prio'){const inp=f.elements.texto;const texto=(inp.value||'').trim();if(!texto)return;inp.value='';
   const o=k==='dia'?{texto,hecha:false,fecha:f.dataset.d}:{texto,hecha:false,fecha:'',semana:f.dataset.w};await add('tareas',o)}
@@ -1923,6 +2010,6 @@ $('#skTools').addEventListener('click',e=>{const b=e.target.closest('button');if
  else if(t==='clear'){skFill();skDirty=true;skSave(true)}});
 
 $('#cFecha').value=todayS();$('#pFecha').value=todayS();
-decorar();route();renderAll();boot();
+decorar();route();renderAll();avArranca();boot();
 }
 
