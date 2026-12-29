@@ -5,31 +5,60 @@
    Lo que escribís se ve al instante, se guarda en el dispositivo y se sube apenas hay conexión.
    Las hojas (journal y notas) van aparte: ver más abajo, "hojas". */
 'use strict';
-window.AgendaStore = function (sb, uid, onError) {
+window.AgendaStore = function (sb, uid, onError, onCuenta) {
   const LS = 'agenda-cache-' + uid, OB = 'agenda-outbox-' + uid;
   const rows = new Map();   // 'col/id' -> data (lo tuyo)
   const comp = new Map();   // id -> datos del gasto compartido (incluye autor y lectores)
   const subs = new Set();
-  const fotoAsked = new Set();
-  let loaded = false, flushing = false, outbox = [];
+  const fotoAsked = new Set(), fotoFalta = new Set();
+  let loaded = false, flushing = false, outbox = [], cerrado = false;
 
   try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { c.rows.forEach(([k, v]) => rows.set(k, v)); c.comp.forEach(([k, v]) => comp.set(k, v)); } } catch (e) {}
   try { outbox = JSON.parse(localStorage.getItem(OB) || '[]'); } catch (e) { outbox = []; }
 
+  const conCopia = rows.size > 0, vistos = new Set(rows.keys());     // documentos que este dispositivo ya conocía al abrir
+
+  // ----- la cuenta puede faltar un rato (la compu durmió, se venció el permiso y todavía no se renovó) -----
+  // Un pedido sin la cuenta no da error: la base contesta "no hay nada". Por eso no sale (ver fetchConCuenta) y acá se trata
+  // como estar sin conexión: no se toca lo que se ve, lo escrito queda en la cola y se reintenta solo.
+  const sinCuenta = e => !!e && (e.code === 'SIN_CUENTA' || /^PGRST30/.test(e.code || '') || /JWT expired|invalid JWT/i.test(e.message || ''));
+  const sinRed = r => !!r && !!r.error && !r.error.code && /fetch|network|Failed to|Load failed/i.test(r.error.message || '');
+  // se descarta un cambio solo si la base lo leyó y dijo que no; si está caída, ocupada o sin cuenta, se guarda para después
+  const paraDespues = r => sinRed(r) || sinCuenta(r.error) || r.status === 0 || r.status === 401 || r.status === 408 || r.status === 429 || r.status >= 500;
+  let falta = false, rT = null, rN = 0;
+  const cuenta = ok => { if (falta === !ok) return; falta = !ok; onCuenta && onCuenta(ok, loaded || conCopia); };
+  function luego() {
+    if (rT || cerrado || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;    // sin internet se espera al aviso 'online'
+    rT = setTimeout(() => { rT = null; rN++; vuelve(); }, [3000, 6000, 15000, 30000][rN] || 60000);
+    if (rT.unref) rT.unref();
+  }
+  function vuelve() { return sync().catch(() => luego()).then(() => { if (cerrado) return; hojas.forEach(h => { if (h.subs.size) trae(h); }); subeHojas(); }); }
+  const ahora = () => { rN = 0; clearTimeout(rT); rT = null; return vuelve(); };
+
   const clone = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
   let nT = null; const notify = () => { clearTimeout(nT); nT = setTimeout(() => subs.forEach(f => f()), 0); };
   let pT = null; const persist = () => { clearTimeout(pT); pT = setTimeout(() => {
+    if (cerrado) return;
     try { localStorage.setItem(LS, JSON.stringify({ rows: [...rows].filter(([k]) => !k.startsWith('fotos/')), comp: [...comp] })); } catch (e) {}
   }, 300); };
-  const saveOutbox = () => { try { localStorage.setItem(OB, JSON.stringify(outbox)); } catch (e) {} };
+  const saveOutbox = () => { if (cerrado) return; try { localStorage.setItem(OB, JSON.stringify(outbox)); } catch (e) {} };
   const pendingKey = k => outbox.some(o => o.k === k);
 
   // Se saca de la cola el cambio que se subió, no el primero: mientras sube puede entrar otro del mismo documento y moverla.
-  function enqueue(op) { outbox = outbox.filter(o => o.k !== op.k); outbox.push(op); saveOutbox(); flush(); }
+  function enqueue(op) {
+    // sin haber leído la cuenta, un documento que acá no se conocía puede existir allá: al subirlo se junta, no se pisa
+    if (op.t === 'up' && op.tbl === 'docs' && !loaded && (!vistos.has(op.k) || outbox.some(o => o.k === op.k && o.junta))) op.junta = true;
+    outbox = outbox.filter(o => o.k !== op.k); outbox.push(op); saveOutbox(); flush();
+  }
   async function run(op) {
     if (op.tbl === 'docs') {
       if (op.t === 'del') return sb.from('docs').delete().match({ user_id: uid, col: op.col, id: op.id });
-      return sb.from('docs').upsert({ user_id: uid, col: op.col, id: op.id, data: op.data, updated_at: new Date().toISOString() });
+      let data = op.data;
+      if (op.junta) {
+        const r = await sb.from('docs').select('data').match({ user_id: uid, col: op.col, id: op.id }).maybeSingle(); if (r.error) return r;
+        if (r.data && r.data.data) data = { ...r.data.data, ...data };
+      }
+      return sb.from('docs').upsert({ user_id: uid, col: op.col, id: op.id, data, updated_at: new Date().toISOString() });
     }
     if (op.t === 'del') return sb.from('compartido').delete().match({ id: op.id });
     const d = op.data;
@@ -37,14 +66,14 @@ window.AgendaStore = function (sb, uid, onError) {
   }
   async function flush() {
     if (flushing || !outbox.length) return; flushing = true;
+    const saltados = new Set();         // los que la base no pudo tomar ahora: no frenan a los demás
     try {
-      while (outbox.length) {
+      for (let op; (op = outbox.find(o => !saltados.has(o)));) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) break;
-        const op = outbox[0]; let r;
-        try { r = await run(op); } catch (e) { break; }               // sin conexión: queda en la cola
+        let r;
+        try { r = await run(op); } catch (e) { luego(); break; }               // sin conexión: queda en la cola
         if (r && r.error) {
-          const net = /fetch|network|Failed to/i.test(r.error.message || '') && !r.error.code;
-          if (net) break;
+          if (paraDespues(r)) { if (sinCuenta(r.error)) cuenta(false); luego(); if (r.status >= 500) { saltados.add(op); continue; } break; }
           outbox = outbox.filter(o => o !== op); saveOutbox(); onError && onError(r.error);    // rechazado: se descarta y se avisa
           continue;
         }
@@ -53,13 +82,26 @@ window.AgendaStore = function (sb, uid, onError) {
     } finally { flushing = false; }
   }
 
-  async function sync() {
+  let enSync = null, otroSync = false;
+  function sync() {
+    if (enSync) { otroSync = true; return enSync; }
+    return enSync = (async () => { do { otroSync = false; await traeTodo(); } while (otroSync); })().finally(() => { enSync = null; });
+  }
+  async function traeTodo() {
+    if (cerrado) return;
     await flush();
     const [a, b] = await Promise.all([
       sb.from('docs').select('col,id,data').eq('user_id', uid).neq('col', 'fotos'),
       sb.from('compartido').select('id,autor,lectores,data')
     ]);
-    if (a.error || b.error) { if (!loaded) onError && onError(a.error || b.error, true); return; }
+    if (a.error || b.error) {
+      if (cerrado) return;
+      if (sinCuenta(a.error) || sinCuenta(b.error)) cuenta(false); else if (!loaded && !rN) onError && onError(a.error || b.error, true);
+      luego(); return;
+    }
+    if (cerrado) return;
+    if (!outbox.length && !pend.size) { rN = 0; clearTimeout(rT); rT = null; }
+    cuenta(true); [...fotoFalta].forEach(id => { fotoFalta.delete(id); fotoAsked.add(id); fetchFoto(id); });
     const keep = new Map([...rows].filter(([k]) => k.startsWith('fotos/') || pendingKey(k)));
     rows.clear(); keep.forEach((v, k) => rows.set(k, v));
     a.data.forEach(r => { const k = r.col + '/' + r.id; if (!pendingKey(k)) rows.set(k, r.data); });
@@ -70,7 +112,7 @@ window.AgendaStore = function (sb, uid, onError) {
   }
   async function fetchFoto(id) {
     const r = await sb.from('docs').select('data').eq('user_id', uid).eq('col', 'fotos').eq('id', id).maybeSingle();
-    if (r.error) { fotoAsked.delete(id); return; }
+    if (r.error) { fotoAsked.delete(id); fotoFalta.add(id); return; }
     const k = 'fotos/' + id; if (pendingKey(k)) return;
     if (r.data) rows.set(k, r.data.data); else rows.delete(k);
     notify();
@@ -91,9 +133,9 @@ window.AgendaStore = function (sb, uid, onError) {
       .subscribe();
   } catch (e) {}
   if (typeof window !== 'undefined') {
-    window.addEventListener('online', () => { sync(); subeHojas(); });
+    window.addEventListener('online', ahora);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { sync(); hojas.forEach(h => { if (h.subs.size) trae(h); }); subeHojas(); } else subeHojas();
+      if (document.visibilityState === 'visible') ahora(); else subeHojas();
     });
   }
 
@@ -155,7 +197,7 @@ window.AgendaStore = function (sb, uid, onError) {
         for (const id of [...pend]) {
           if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
           try { if (await subeHoja(id)) { pend.delete(id); anotaPend(); } else otra = true; }
-          catch (e) { if (e && e.code && !/fetch|network|Failed to/i.test(e.message || '')) onError && onError(e); return; }   // queda anotada y se reintenta
+          catch (e) { luego(); if (sinCuenta(e)) cuenta(false); else if (e && e.code && !/fetch|network|Failed to/i.test(e.message || '')) onError && onError(e); return; }   // queda anotada y se reintenta
         }
       } while (otra && pend.size);
     } finally { subiendo = false; }
@@ -173,7 +215,7 @@ window.AgendaStore = function (sb, uid, onError) {
   });
   if (H) setTimeout(subeHojas, 1500);
   // al salir de la cuenta no queda copia en este dispositivo
-  async function olvida() { try { localStorage.removeItem(PK); } catch (e) {} const b = await abreBD(); if (b) { try { b.transaction('hojas', 'readwrite').objectStore('hojas').clear(); } catch (e) {} b.close(); } try { indexedDB.deleteDatabase(BD); } catch (e) {} }
+  async function olvida() { cerrado = true; clearTimeout(pT); clearTimeout(rT); try { localStorage.removeItem(PK); } catch (e) {} const b = await abreBD(); if (b) { try { b.transaction('hojas', 'readwrite').objectStore('hojas').clear(); } catch (e) {} b.close(); } try { indexedDB.deleteDatabase(BD); } catch (e) {} }
 
   // ----- forma de colecciones y documentos que usa la app -----
   const snap = (k, data) => ({ id: k.split('/').pop(), exists: data !== undefined, data: () => clone(data), metadata: { fromCache: !loaded } });
@@ -214,6 +256,18 @@ window.AgendaStore = function (sb, uid, onError) {
   sync().catch(() => {});
   return {
     collection: name => name === 'compartido' ? colRef('comp') : { doc: () => docRef('docs', 'perfil', 'perfil') },
-    sync, flush, pending: () => outbox.length + pend.size, hoja, olvida
+    sync, flush, vuelve: ahora, pending: () => outbox.length + pend.size, hoja, olvida
+  };
+};
+// Para createClient: frena los pedidos de datos que saldrían sin la cuenta. Si no puede renovar el permiso, supabase-js los manda igual,
+// con la clave pública, y la base contesta "no hay nada" sin dar error. Así, en cambio, se nota y se reintenta.
+window.AgendaStore.fetchConCuenta = function (clave, f) {
+  return function (que, o) {
+    const url = typeof que === 'string' ? que : (que && que.url) || String(que);
+    if (/\/rest\/v1\//.test(url)) {
+      const a = new Headers((o && o.headers) || (que && que.headers) || {}).get('Authorization') || '';
+      if (!a || a === 'Bearer ' + clave) return Promise.resolve(new Response(JSON.stringify({ code: 'SIN_CUENTA', message: 'Falta la cuenta' }), { status: 401, headers: { 'Content-Type': 'application/json' } }));
+    }
+    return (f || fetch)(que, o);
   };
 };
