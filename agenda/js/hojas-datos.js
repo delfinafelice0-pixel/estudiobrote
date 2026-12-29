@@ -19,13 +19,15 @@ window.AgendaHojas = (() => {
 
   // k dice hasta qué momento de cada aparato conoce ese texto: así se sabe si uno ya incluía al otro o si se escribieron sin verse
   const conoce = (a, b) => Object.keys(b.k || {}).every(d => ((a.k || {})[d] || 0) >= b.k[d]);
+  // el mismo renglón aunque cambie el número de la lista, la tilde, la sangría o el formato
+  const pelado = l => l.trim().replace(/^(?:[-*•]\s+)?\[[ xX]?\](?:\s+|$)|^[-*•]\s+|^\d{1,4}[.)]\s+|^#{1,3}\s+/, '').replace(/\\(?=[*=])|\*{1,3}|==|\u2060/g, '').trim();
   function texto(a, b) {
     if (!a) return b; if (!b) return a;
     const x = conoce(a, b), y = conoce(b, a);
     if (x && y) return a.t >= b.t ? a : b; if (x) return a; if (y) return b;
     const n = a.ts !== b.ts ? (a.ts > b.ts ? a : b) : a.t >= b.t ? a : b, v = n === a ? b : a, k = { ...a.k };
     for (const d in b.k) k[d] = Math.max(k[d] || 0, b.k[d]);
-    const hay = new Set(n.t.split('\n').map(l => l.trim())), mas = v.t.split('\n').filter(l => l.trim() && !hay.has(l.trim()));
+    const hay = new Set(n.t.split('\n').flatMap(l => [l.trim(), pelado(l)])), mas = v.t.split('\n').filter(l => l.trim() && !hay.has(l.trim()) && !(pelado(l) && hay.has(pelado(l))));
     return { t: mas.length ? (n.t ? n.t.replace(/\n+$/, '') + '\n' : '') + mas.join('\n') : n.t, ts: n.ts, k };
   }
   function juntar(a, b) {
