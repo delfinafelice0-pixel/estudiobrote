@@ -1,8 +1,11 @@
 /* Service worker de Mi agenda: deja abrir la app sin conexión.
    La app se pide primero a internet (así cada mejora aparece sola) y, si no hay conexión, sale de la copia guardada.
    Los datos van aparte: store.js guarda su propia copia en el dispositivo. */
-const V = 'mi-agenda-v14';
-const CORE = ['./', 'index.html', 'app.js', 'store.js', 'config.js', 'manifest.webmanifest', 'vendor/supabase.js',
+const V = 'mi-agenda-v15';
+// js/ lleva el número de versión en la dirección: así nunca se mezclan una página nueva y un código viejo.
+const JS = ['hojas-datos', 'store', 'app'].map(f => 'js/' + f + '.js?v=15');
+const CORE = ['./', 'index.html', ...JS, 'config.js', 'manifest.webmanifest', 'vendor/supabase.js',
+  'letras/titulo.woff2', 'letras/mano.woff2', 'letras/marcador.woff2', 'letras/cursiva.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
