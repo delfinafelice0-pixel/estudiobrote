@@ -1100,6 +1100,15 @@ details.mucho>summary{padding:12px 0;border-top:var(--raya);border-bottom:var(--
 .ht.s,.aj h2,.obj .oh b,#anCard .ht,dialog h2:not(#anT){font-family:inherit!important;font-weight:650}.aj h2,.ht.s{font-size:16px}
 #v-agenda .wrap{max-width:1180px}
 .addbar:not(.open) .addrow>:not(.txt):not(button){display:none!important}
+/* pendientes de las marcas: fecha en el panel, y a la vista en Agenda y Journal */
+.mk-g .mk-tx{color:inherit;font-weight:inherit;text-align:left}li.done .mk-g .mk-tx{text-decoration:line-through;color:var(--soft)}
+.mk-g small{align-items:center;flex-wrap:wrap}.mk-fe{margin-left:-6px;background:none;color:var(--soft);font-size:13.5px;font-weight:450;padding:4px 6px;min-height:30px;border-radius:7px}.mk-fe:hover{background:var(--hover);filter:none}
+.mp .tlink{display:flex!important;flex-wrap:wrap;align-items:baseline;gap:1px 8px;text-align:left;justify-content:flex-start}.mp .tlink>span{overflow-wrap:anywhere;min-width:0}
+.mp small{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:1.5;font-weight:500;border-radius:5px;padding:0 6px;background:var(--faS);color:var(--faI)}.mp small.esp{background:var(--lila);color:var(--lilaI);white-space:normal;line-height:1.35}.mp.done small{opacity:.65}.mp.done .tlink>span{text-decoration:line-through}.mp.done .tlink{text-decoration:none!important}
+/* tablero: las columnas se acomodan al lugar que queda, también con el panel abierto */
+.mcard :is(b,small,span){overflow-wrap:anywhere;min-width:0}.mcol>header .tag{white-space:nowrap}
+@media(min-width:1001px){html.peek #v-marcas .wrap{padding-right:calc(min(500px,46vw) + 24px)}html.peek .tablero{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important}}
+@media(max-width:760px){.mk-fe{min-height:40px;font-size:15px;padding:4px 10px}.mp small{font-size:13.5px}}
 
 /* ---------- limpio: el journal, una hoja por semana ---------- */
 .jrw{max-width:1090px!important;gap:22px!important}#v-journal .ph{display:flex}#v-journal .ph .agnav{margin-left:auto}
@@ -1169,6 +1178,10 @@ details.mucho>summary{padding:12px 0;border-top:var(--raya);border-bottom:var(--
  #v-journal .ph h1{font-size:23px!important;flex:1 1 0}#v-journal .ph .agnav{flex:none}#v-journal .ph .agnav button{min-width:38px;padding:4px 6px}
  .jherr{top:auto!important}.jbar [data-jr=fin],.jbar [data-jr=listo]{order:-1}.fija .dadd{visibility:hidden}}
 @media(min-width:761px){.hb .dadd input,.hmejor textarea{font-size:max(16px,calc(23*var(--u)))!important}}
+/* pendientes de las marcas en la hoja */
+.hb .mp .tlink{flex-wrap:nowrap;align-items:center;gap:calc(8*var(--u));overflow:hidden}.hb .mp .tlink>span{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+.hb .mp small{font:600 calc(12.5*var(--u))/1.3 ui-sans-serif,-apple-system,"Segoe UI",Inter,Arial,sans-serif;padding:calc(3*var(--u)) calc(8*var(--u));border-radius:calc(6*var(--u));max-width:calc(150*var(--u));white-space:nowrap}
+@media(max-width:760px){.pag:not(.fija) .hb .mp .tlink{flex-wrap:wrap;gap:2px 8px;padding:5px 0}.pag:not(.fija) .hb .mp .tlink>span{white-space:normal}.pag:not(.fija) .hb .mp small{font-size:13px;padding:2px 8px;border-radius:6px;max-width:100%}}
 </style>
 </head>
 <body>
@@ -1549,6 +1562,16 @@ details.mucho>summary{padding:12px 0;border-top:var(--raya);border-bottom:var(--
   <div class="row"><button>Guardar</button><button type="button" class="ghost" data-act="tBorrar">Borrar</button></div>
  </form>
 </dialog>
+<dialog id="mpDlg" aria-labelledby="mpT">
+ <form class="qform" id="mpForm">
+  <div class="row"><h2 id="mpT" class="muted" style="font-weight:500"></h2><button type="button" class="x" data-px aria-label="Cerrar">✕</button></div>
+  <input name="texto" required maxlength="160" aria-label="Qué" autocomplete="off" enterkeyhint="done">
+  <div class="seg" id="mpDia" role="group" aria-label="Pasar a"><button type="button" data-d="hoy" aria-pressed="false">Hoy</button><button type="button" data-d="manana" aria-pressed="false">Mañana</button><button type="button" data-d="lunes" aria-pressed="false">Próx. lunes</button><button type="button" data-d="" aria-pressed="false">Sin fecha</button></div>
+  <label>Fecha<input type="date" name="fecha" id="mpFecha"></label>
+  <label class="mk-esp"><input type="checkbox" name="espera" class="chk"> Espero al cliente</label>
+  <div class="row"><button>Guardar</button><button type="button" class="ghost" data-pmarca>Abrir la marca</button></div>
+ </form>
+</dialog>
 <dialog id="jtDlg" aria-labelledby="jtTit">
  <form class="qform" data-form="jtexto">
   <div class="row"><h2 id="jtTit">Escribir</h2><button type="button" class="x" data-jtx aria-label="Cerrar">✕</button></div>
@@ -1574,8 +1597,8 @@ details.mucho>summary{padding:12px 0;border-top:var(--raya);border-bottom:var(--
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="js/hojas-datos.js?v=21"></script>
-<script src="js/store.js?v=21"></script>
-<script src="js/app.js?v=21"></script>
+<script src="js/hojas-datos.js?v=22"></script>
+<script src="js/store.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
 </body>
 </html>
