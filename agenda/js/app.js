@@ -432,7 +432,23 @@ function mkWhen(i){if(!i.fecha)return '';const d=parse(i.fecha),t0=parse(todayS(
  const t=n===0?'hoy':n===1?'mañana':n===-1?'ayer':n<0?'hace '+(-n)+' días':n<7?MK_DD[d.getDay()]+' '+d.getDate():d.getDate()+'/'+(d.getMonth()+1);
  return `<span class="mk-when${n<0&&!i.espera&&!i.hecha?' late':n===0&&!i.hecha?' today':''}">${t}</span>`}
 const mkWait=i=>i.espera&&!i.hecha?'<span class="mk-wait">espera al cliente</span>':'';
-function mkLi(i){return `<li class="${i.hecha?'done':''}"><input type="checkbox" class="chk" data-mkt="${esc(i.id)}" ${i.hecha?'checked':''} aria-label="Hecho: ${esc(i.texto)}"><span class="mk-g"><span>${esc(i.texto)}</span><small>${mkWhen(i)}${mkWait(i)}</small></span><button type="button" class="x" data-mkdel="${esc(i.id)}" aria-label="Borrar ${esc(i.texto)}">✕</button></li>`}
+// la fecha de un pendiente: se toca para ponerla, cambiarla o sacarla
+const mkFe=i=>i.hecha?mkWhen(i):`<button type="button" class="mk-fe" data-mped="${esc(i.id)}" data-foco="fecha" aria-label="${i.fecha?'Cambiar la fecha de':'Poner fecha a'}: ${esc(i.texto)}">${mkWhen(i)||'+ Fecha'}</button>`;
+// un pendiente con fecha, visto desde Agenda y Journal: es el mismo registro de la marca, no una copia
+const mkDe=i=>S.marcas.find(b=>b.id===i.marca);
+const mkDia=i=>`<li class="mp${i.hecha?' done':''}"><input type="checkbox" class="chk" data-mkt="${esc(i.id)}" ${i.hecha?'checked':''} aria-label="Hecho: ${esc(i.texto)}"><button type="button" class="grow tlink" data-mped="${esc(i.id)}" title="${esc(i.texto)}" aria-label="Cambiar: ${esc(i.texto)}, de ${esc(mkDe(i).nombre)}"><span>${esc(i.texto)}</span><small>${esc(mkDe(i).nombre)}</small>${i.espera&&!i.hecha?'<small class="esp">espera al cliente</small>':''}</button></li>`;
+let mpId=null;
+function mpSeg(){const v=$('#mpFecha').value;$$('#mpDia button').forEach(b=>b.setAttribute('aria-pressed',tDiaVal(b.dataset.d)===v))}
+function mpEdit(id,foco){const i=S.marcasPend.find(x=>x.id===id),b=i&&mkDe(i);if(!b)return;mpId=id;const f=$('#mpForm');
+ $('#mpT').textContent=b.nombre;f.elements.texto.value=i.texto||'';f.elements.fecha.value=i.fecha||'';f.elements.espera.checked=!!i.espera;mpSeg();dlgOpen($('#mpDlg'));if(foco)$('#mpFecha').focus()}
+const mkVes=f=>'Lo ves en Agenda y Journal, el '+fechaCorta(f);
+$('#mpDia').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;$('#mpFecha').value=tDiaVal(b.dataset.d);mpSeg()});
+$('#mpFecha').addEventListener('input',mpSeg);
+$('#mpDlg').addEventListener('click',ev=>{const D=$('#mpDlg');if(ev.target===D||ev.target.closest('[data-px]'))dlgClose(D);else if(ev.target.closest('[data-pmarca]')){const i=S.marcasPend.find(x=>x.id===mpId);dlgClose(D);if(i)verMarca(i.marca)}});
+$('#mpForm').addEventListener('submit',async ev=>{ev.preventDefault();ev.stopPropagation();const f=ev.target,i=S.marcasPend.find(x=>x.id===mpId),texto=f.elements.texto.value.trim(),fecha=f.elements.fecha.value||'';if(!texto){f.elements.texto.focus();return}
+ dlgClose($('#mpDlg'));if(!i)return;const va=fecha&&fecha!==i.fecha,saca=!fecha&&i.fecha;await patch('marcasPend',i.id,{texto,fecha,espera:f.elements.espera.checked});toast(va?mkVes(fecha):saca?'Le saqué la fecha':'Guardado')});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mped]');if(b){ev.stopImmediatePropagation();mpEdit(b.dataset.mped,b.dataset.foco)}});
+function mkLi(i){return `<li class="${i.hecha?'done':''}"><input type="checkbox" class="chk" data-mkt="${esc(i.id)}" ${i.hecha?'checked':''} aria-label="Hecho: ${esc(i.texto)}"><span class="mk-g"><button type="button" class="tlink mk-tx" data-mped="${esc(i.id)}" aria-label="Cambiar: ${esc(i.texto)}">${esc(i.texto)}</button><small>${mkFe(i)}${mkWait(i)}</small></span><button type="button" class="x" data-mkdel="${esc(i.id)}" aria-label="Borrar ${esc(i.texto)}">✕</button></li>`}
 function renderMarcas(){const box=$('#mkBody');if(!box)return;const mkV=mkVi();
  if(!Array.isArray(S.marcas))S.marcas=[];if(!Array.isArray(S.marcasPend))S.marcasPend=[];
  if(mkExp===null){const saved=mkLoadExp();if(saved)mkExp=saved;else if(S.marcas.length){mkExp={};S.marcas.forEach(b=>{if(mkOpen(b.id).some(mkLate))mkExp[b.id]=true})}}
@@ -474,7 +490,7 @@ document.addEventListener('submit',async ev=>{const f=ev.target;if(f.id!=='mkNue
   mkExp=mkExp||{};mkExp[o.id]=true;mkSaveExp();mkNueva=false;f.reset();await add('marcas',o);toast('Marca sumada')}
  else{const texto=f.elements.t.value.trim();if(!texto){f.elements.t.focus();return}
   const o={marca:f.dataset.mkq,texto,fecha:f.elements.f.value||'',espera:f.elements.w.checked,hecha:false};
-  f.reset();await add('marcasPend',o);toast('Pendiente anotado');const n=document.querySelector(`form[data-mkq="${CSS.escape(o.marca)}"] .mk-qadd`);if(n)n.focus()}});
+  f.reset();await add('marcasPend',o);toast(o.fecha?mkVes(o.fecha):'Pendiente anotado');const n=document.querySelector(`form[data-mkq="${CSS.escape(o.marca)}"] .mk-qadd`);if(n)n.focus()}});
 
 /* ---------- dibujos y letras pintadas: hechos para esta agenda ---------- */
 const giro=(n,f,a0)=>[...Array(n)].map((_,i)=>f((a0||0)+i*360/n,i)).join('');
@@ -1057,7 +1073,7 @@ function jrNum(lun){const f=new Date(lun);f.setDate(f.getDate()+6);return 1+Math
 const jrLun=m=>{const [y,n]=m.split('-').map(Number),l=[],f=new Date(y,n,0);for(const x=monday(new Date(y,n-1,1));x<=f;x.setDate(x.getDate()+7))l.push(ymd(x));return l};
 function jrBase(k,mes,idx){const lun=k.slice(4),d=parse(lun),ds=semDias(d),t=todayS(),esta=ds.includes(t),d0=hoVista('deco-'+lun).dias||{},[y,m]=mes.split('-').map(Number);
  const chk=x=>`<input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(x.id)}" ${x.hecha?'checked':''} aria-label="Marcar hecha: ${esc(x.texto)}">`,ta=x=>`<li class="${x.hecha?'done':''}">${chk(x)}${x.hora?`<span class="hr">${esc(x.hora)}</span>`:''}${tareaTxt(x)}</li>`;
- const dia=(s,i)=>{const v=idx[s]||{e:[],t:[]},q=parse(s),st=d0[s],li=v.e.map(e=>[e.desde||'',`<li class="jev" style="--c:${evColor(e)}"><button type="button" class="tlink" data-act="agDiaIr" data-d="${s}">${e.desde?`<i>${esc(e.desde)}</i>`:''}<span>${esc(e.titulo)}</span></button></li>`]).concat(v.t.map(x=>[x.hecha?'~':x.hora||'99',ta(x)])).sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]),max=li.length>4?3:4;
+ const dia=(s,i)=>{const v=idx[s]||{e:[],t:[],p:[]},q=parse(s),st=d0[s],li=v.e.map(e=>[e.desde||'',`<li class="jev" style="--c:${evColor(e)}"><button type="button" class="tlink" data-act="agDiaIr" data-d="${s}">${e.desde?`<i>${esc(e.desde)}</i>`:''}<span>${esc(e.titulo)}</span></button></li>`]).concat(v.t.map(x=>[x.hecha?'zz':x.hora||'99',ta(x)]),v.p.map(x=>[x.hecha?'zz':'99',mkDia(x)])).sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]),max=li.length>4?3:4;
   return `<section class="hdia${s===t?' hoy':''}${q.getMonth()!==m-1?' otro':''}"><button type="button" class="hn" data-act="agDiaIr" data-d="${s}" aria-label="Abrir el ${esc(diaLargo(s))}"><b>${q.getDate()}</b><span>${DIAS[q.getDay()].slice(0,3)}</span></button><div class="hren"><ul class="list">${li.slice(0,max).join('')}</ul>${li.length>max?`<button type="button" class="hmas" data-act="agDiaIr" data-d="${s}">y ${li.length-max} más</button>`:li.length<4?addInput(s,'j-'+s,'+'):''}</div>${st&&DIB[st]?`<span class="hst" aria-hidden="true">${calco(st)}</span>`:''}</section>`};
  const pr=S.tareas.filter(x=>x.semana===lun&&!x.fecha).sort((a,b)=>(a.hecha-b.hecha)||(a.creado||0)-(b.creado||0)).slice(0,4);
  const pe=esta?S.tareas.filter(x=>!x.fecha&&!x.semana&&(!x.hecha||x.hechaEl===t)).sort((a,b)=>(a.hecha-b.hecha)||(a.creado||0)-(b.creado||0)):[],hs=S.habitos.slice().sort((a,b)=>(a.creado||0)-(b.creado||0)).slice(0,7);
@@ -1466,14 +1482,15 @@ function semHTML(w){const k=ymd(w),t=todayS(),rango=rangoSem(w);
   `<div class="swk-x"><div class="swk-p"><span class="ht s">Prioridades de la semana</span><ul class="list" data-prio="${k}"></ul><form class="dadd" data-form="prio" data-w="${k}"><input name="texto" data-k="pr-${k}" placeholder="+ Sumá una prioridad" aria-label="Sumar una prioridad de la semana del ${rango}" autocomplete="off" enterkeyhint="done"></form></div>`+
   `<details class="agmas"><summary>Notas y cierre de la semana</summary><div class="swk-p"><span class="ht s">Notas de la semana</span><textarea data-notas="${k}" data-k="no-${k}" aria-label="Notas de la semana del ${rango}" style="min-height:110px"></textarea></div>`+
   `<div class="swk-p swk-rev" data-rev-box="${k}"><span class="ht s">Cierre de la semana</span><p class="note" data-rstat="${k}"></p><textarea data-rev="${k}" data-k="rv-${k}" aria-label="Cierre de la semana del ${rango}" placeholder="¿Qué salió bien? ¿Qué no? ¿Qué cambio la semana que viene?" style="min-height:90px"></textarea><button type="button" class="ghost sm" data-act="pasarAtr" style="justify-self:start">Pasar lo atrasado a hoy</button></div></details></div></section>`}
-function agIdx(){const m={};const g=k=>m[k]||(m[k]={t:[],e:[]});
- S.tareas.forEach(x=>{if(x.fecha)g(x.fecha).t.push(x)});S.eventos.forEach(x=>{if(x.fecha)g(x.fecha).e.push(x)});
- Object.values(m).forEach(v=>{v.e.sort((a,b)=>(a.desde||'').localeCompare(b.desde||''));v.t.sort((a,b)=>(a.hecha-b.hecha)||(a.hora||'99').localeCompare(b.hora||'99')||((a.creado||0)-(b.creado||0)))});return m}
+function agIdx(){const m={};const g=k=>m[k]||(m[k]={t:[],e:[],p:[]});
+ S.tareas.forEach(x=>{if(x.fecha)g(x.fecha).t.push(x)});S.eventos.forEach(x=>{if(x.fecha)g(x.fecha).e.push(x)});(S.marcasPend||[]).forEach(x=>{if(x.fecha&&mkDe(x))g(x.fecha).p.push(x)});
+ Object.values(m).forEach(v=>{v.e.sort((a,b)=>(a.desde||'').localeCompare(b.desde||''));v.t.sort((a,b)=>(a.hecha-b.hecha)||(a.hora||'99').localeCompare(b.hora||'99')||((a.creado||0)-(b.creado||0)));v.p.sort((a,b)=>(a.hecha-b.hecha)||((a.creado||0)-(b.creado||0)))});return m}
 function itemsHTML(v,full,only){if(!v)return'';
  const es=only==='t'?[]:only==='nohr'?v.e.filter(e=>!e.desde):v.e,ts=only==='e'?[]:only==='nohr'?v.t.filter(x=>!x.hora):v.t;
  const ev=es.map(e=>[e.desde||'',`<li class="evi" style="--c:${evColor(e)}"><span class="hr${e.desde?'':' td'}">${e.desde?esc(e.desde)+(full&&e.hasta?'–'+esc(e.hasta):''):'todo el día'}</span><span class="grow"><strong>${esc(e.titulo)}</strong>${full&&e.lugar?`<br><span class="muted">${esc(e.lugar)}</span>`:''}</span>${full?avisoTag(e,'eventos')+calBtn(e,'mini','Pasar a Calendar','En Calendar'):''}<button type="button" class="x" data-act="del" data-c="eventos" data-id="${esc(e.id)}" aria-label="Borrar ${esc(e.titulo)}">✕</button></li>`]);
- const ta=ts.map(x=>[x.hecha?'~':x.hora||'99',`<li class="${x.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(x.id)}" ${x.hecha?'checked':''} aria-label="Marcar hecha: ${esc(x.texto)}">${x.hora?`<span class="hr">${esc(x.hora)}</span>`:''}${tareaTxt(x)}${full?objTag(x)+avisoTag(x):''}<button type="button" class="x" data-act="del" data-c="tareas" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.texto)}">✕</button></li>`]);
- return ev.concat(ta).map((o,i)=>[o,i]).sort((p,q)=>p[0][0].localeCompare(q[0][0])||p[1]-q[1]).map(o=>o[0][1]).join('')}
+ const ta=ts.map(x=>[x.hecha?'zz':x.hora||'99',`<li class="${x.hecha?'done':''}"><input type="checkbox" class="chk" data-act="tToggle" data-id="${esc(x.id)}" ${x.hecha?'checked':''} aria-label="Marcar hecha: ${esc(x.texto)}">${x.hora?`<span class="hr">${esc(x.hora)}</span>`:''}${tareaTxt(x)}${full?objTag(x)+avisoTag(x):''}<button type="button" class="x" data-act="del" data-c="tareas" data-id="${esc(x.id)}" aria-label="Borrar ${esc(x.texto)}">✕</button></li>`]);
+ const pm=only==='e'?[]:v.p.map(x=>[x.hecha?'zz':'99',mkDia(x)]);
+ return ev.concat(ta,pm).map((o,i)=>[o,i]).sort((p,q)=>p[0][0].localeCompare(q[0][0])||p[1]-q[1]).map(o=>o[0][1]).join('')}
 const VACIO={e:'Nada agendado este día.',t:'Nada para hacer todavía.'};
 const hmin=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null};
 function hcolHTML(v){if(!v)return'';const it=[];
@@ -1486,7 +1503,7 @@ function hcolHTML(v){if(!v)return'';const it=[];
 function agFill(){const b=$('#agBody');if(!b)return;const idx=agIdx();
  b.querySelectorAll('[data-list]').forEach(ul=>{const o=ul.dataset.only;let h=itemsHTML(idx[ul.dataset.list],ul.dataset.full==='1',o);if(!h&&VACIO[o])h=`<li class="vacio">${VACIO[o]}</li>`;if(ul._h!==h){ul.innerHTML=h;ul._h=h}});
  b.querySelectorAll('[data-hcol]').forEach(el=>{const h=hcolHTML(idx[el.dataset.hcol]);if(el._h!==h){el.innerHTML=h;el._h=h}});
- b.querySelectorAll('[data-cnt]').forEach(el=>{const v=idx[el.dataset.cnt];const n=v?v.e.length+v.t.filter(x=>!x.hecha).length:0;const tx=n?String(n):'';if(el.textContent!==tx)el.textContent=tx});
+ b.querySelectorAll('[data-cnt]').forEach(el=>{const v=idx[el.dataset.cnt];const n=v?v.e.length+v.t.concat(v.p).filter(x=>!x.hecha).length:0;const tx=n?String(n):'';if(el.textContent!==tx)el.textContent=tx});
  b.querySelectorAll('[data-prio]').forEach(ul=>{const k=ul.dataset.prio;const h=S.tareas.filter(x=>x.semana===k&&!x.fecha).sort((p,q)=>p.hecha-q.hecha).map(x=>tareaLi(x)).join('');if(ul._h!==h){ul.innerHTML=h;ul._h=h}});
  b.querySelectorAll('textarea[data-notas]').forEach(t=>{if(document.activeElement!==t){const v=(S.semanas[t.dataset.notas]||{}).notas||'';if(t.value!==v)t.value=v}});
  b.querySelectorAll('textarea[data-rev]').forEach(t=>{if(document.activeElement!==t){const v=(S.semanas[t.dataset.rev]||{}).rev||'';if(t.value!==v)t.value=v}});
@@ -2085,7 +2102,7 @@ document.addEventListener('change',ev=>{const k=ev.target.dataset&&ev.target.dat
  const v={...(S.perfil.ver||{})};if(ev.target.checked)v[k]=true;else delete v[k];$('#verl')._h='';setPerfil({...S.perfil,ver:v})});
 /* mes chiquito: en Hoy lleva al día; en el journal marca la semana */
 function mesito(y,m,o){const t=todayS(),idx=agIdx(),a=monday(new Date(y,m,1)),z=new Date(y,m+1,0);let f='';
- for(const x=new Date(a);x<=z;x.setDate(x.getDate()+7)){const s=ymd(x);f+=`<div class="ms${o&&o.sem===s?' esta':''}">${[...Array(7)].map((_,i)=>{const q=new Date(x);q.setDate(x.getDate()+i);const k=ymd(q),v=idx[k],n=v?v.e.length+v.t.filter(u=>!u.hecha).length:0,fu=q.getMonth()!==m;return fu&&!(o&&o.sem)?'<span></span>':`<button type="button" class="md${fu?' fu':''}${k===t?' hoy':''}${n?' con':''}" data-act="agDiaIr" data-d="${k}" aria-label="${esc(diaLargo(k))}${n?', '+n+(n===1?' cosa':' cosas'):''}">${q.getDate()}</button>`}).join('')}</div>`}
+ for(const x=new Date(a);x<=z;x.setDate(x.getDate()+7)){const s=ymd(x);f+=`<div class="ms${o&&o.sem===s?' esta':''}">${[...Array(7)].map((_,i)=>{const q=new Date(x);q.setDate(x.getDate()+i);const k=ymd(q),v=idx[k],n=v?v.e.length+v.t.concat(v.p).filter(u=>!u.hecha).length:0,fu=q.getMonth()!==m;return fu&&!(o&&o.sem)?'<span></span>':`<button type="button" class="md${fu?' fu':''}${k===t?' hoy':''}${n?' con':''}" data-act="agDiaIr" data-d="${k}" aria-label="${esc(diaLargo(k))}${n?', '+n+(n===1?' cosa':' cosas'):''}">${q.getDate()}</button>`}).join('')}</div>`}
  return `<div class="mesito"><div class="ms mh" aria-hidden="true">${['L','M','M','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')}</div>${f}</div>`}
 
 /* ---------- acciones ---------- */
