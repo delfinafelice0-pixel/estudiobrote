@@ -1250,6 +1250,44 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
 @media(min-width:761px){html[data-vista=journal]:not(.jgrande) #jrArr{display:flex;margin-right:auto}#jrArr [data-jrano]{box-shadow:inset 0 0 0 1px var(--line2);padding:4px 12px;font-weight:600}#v-journal .ph .agnav{display:none}}
 @media(max-width:760px){#v-journal .ph [data-jrano]{display:none}
  .jmeses .jano,.jmeses .jano[aria-pressed=true]{display:inline-flex;align-items:center;justify-content:center;position:sticky;left:0;z-index:1;flex:none;min-width:74px;background:var(--faS)!important;color:var(--faI)!important;font-weight:650;box-shadow:0 0 0 4px var(--bg)!important}}
+/* ---------- calendario de contenido ---------- */
+.ver-xcontenido [data-mas=contenido]{display:none!important}
+#nav .ct{display:none}#nav a[data-s=contenido] span{line-height:1.2}
+#v-contenido .wrap{max-width:1240px;gap:26px;row-gap:26px}
+.ctt{display:grid;gap:14px;min-width:0}#ctNueva{display:flex;flex-wrap:wrap;gap:8px;max-width:640px}#ctNueva input{flex:1 1 0;min-width:0;min-height:44px}#ctNueva>button{min-height:44px}
+#ctPara{flex:1 1 100%;display:flex;align-items:center;gap:4px;margin:0;color:var(--ink);font-weight:550}#ctPara[hidden]{display:none}
+#ctFil i{font-style:normal;opacity:.7;margin-left:3px}
+#ctTem[hidden]{display:none}#ctTem button{box-shadow:none;gap:7px;color:var(--ink);font-weight:450}#ctTem button::before{content:"";flex:none;width:10px;height:10px;border-radius:3px;background:var(--c)}#ctTem button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 26%,var(--bg));color:var(--ink);font-weight:600}
+.ctg{display:grid;gap:34px 44px;min-width:0}.ctg>*{min-width:0}.ctz{display:grid;gap:10px;align-content:start}.ctz>*{min-width:0}
+#v-contenido .agtool{border:0;padding:0;flex-wrap:nowrap}#ctMes{flex:1 1 auto;margin:0;font-family:inherit;font-weight:650;font-size:18px}#v-contenido .agnav{margin-left:auto}.agnav :is([data-ctm="-1"],[data-ctm="1"]){font-size:20px;line-height:1;color:var(--soft)}
+.cth,.ctm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.cth span{font-size:13px;color:var(--soft);padding:0 8px 6px}
+.ctm{border:1px solid var(--line);border-width:1px 0 0 1px;border-radius:10px;overflow:hidden}
+.ctd{min-height:112px;padding:4px;border:1px solid var(--line);border-width:0 1px 1px 0;display:flex;flex-direction:column;gap:4px;min-width:0;cursor:pointer}.ctd.otro{background:color-mix(in srgb,var(--ink) 3%,transparent)}.ctd.otro .ctn{color:var(--soft);opacity:.7}
+.ctn{align-self:flex-start;background:none;color:var(--ink);min-width:26px;min-height:26px;height:26px;padding:0 6px;font-size:13.5px;font-weight:500;border-radius:99px}.ctn:hover{background:var(--hover);filter:none}.hoy>.ctn{background:var(--faA)!important;color:var(--accI)!important;font-weight:700;opacity:1!important}
+.ctc{display:grid;gap:2px;width:100%;min-height:0;padding:5px 7px 5px 9px;text-align:left;white-space:normal;border-radius:6px;background:color-mix(in srgb,var(--c) 20%,var(--bg));color:var(--ink);box-shadow:inset 3px 0 0 var(--c);font-weight:400;justify-content:stretch}.ctc:hover{filter:none;background:color-mix(in srgb,var(--c) 32%,var(--bg))}
+.ctc b{font-size:13px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.ctc small{font-size:12px;color:var(--ink);opacity:.78}.ctc.e-publicado b,.ctr.e-publicado b{font-weight:450}.ctc.e-publicado{background:none;box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px var(--line)}
+@media(hover:hover) and (pointer:fine){.ctd:not(:has(.ctc:hover)):hover{background:var(--hover)}}
+.ctd.sobre{box-shadow:inset 0 0 0 2px var(--faA)}
+#ctLis{display:grid;gap:30px;align-content:start}#ctLis .sec{gap:6px;min-width:0}#ctLis .note{margin:0}.ctl{list-style:none;margin:0;padding:0;display:grid}.ctl li{min-width:0}
+.ctr{display:flex;align-items:center;gap:10px;width:100%;padding:9px 6px 9px 14px;background:none;color:var(--ink);text-align:left;white-space:normal;border-radius:0;border-bottom:1px solid var(--line);position:relative;font-weight:400;justify-content:flex-start;min-height:52px}.ctr::before{content:"";position:absolute;left:2px;top:10px;bottom:10px;width:4px;border-radius:9px;background:var(--c)}.ctr:hover{background:var(--hover);filter:none}
+.ctr>span{flex:1 1 0;min-width:0;display:grid;gap:2px}.ctr b{font-size:15px;line-height:1.3;font-weight:550;overflow-wrap:anywhere}.ctr small{font-size:13.5px;color:var(--soft);line-height:1.35;overflow-wrap:anywhere}.ctr em{flex:none;font-style:normal;font-size:13px;font-weight:550;border-radius:6px;padding:2px 8px;background:var(--faS);color:var(--faI)}
+#ctLis [data-cttodo]{justify-self:start}#ctDia{display:none}
+#ctDlg{width:min(620px,calc(100vw - 32px))}#ctForm{display:grid;gap:14px}#ctForm textarea{min-height:44px;resize:none;overflow:hidden;line-height:1.45;font-size:16px}#ctForm .cta{flex-wrap:nowrap;align-items:flex-start}#ctForm .cta textarea{flex:1 1 0;min-width:0;font-size:20px;font-weight:650;line-height:1.3;background:none;border-color:transparent;padding:6px 8px;margin-left:-8px}#ctForm .cta textarea:focus{background:var(--field)}
+#ctEst button{flex:1 1 0;min-height:44px;font-size:15px}#ctEst{flex-wrap:nowrap}#ctForm .ctf{flex-wrap:nowrap;align-items:flex-end}#ctForm .ctf label{flex:1 1 0;min-width:0}#ctForm .ctf :is(input,select){width:100%;min-width:0;min-height:44px}
+.ctcap{display:grid;gap:8px}.ctcap .ghost{justify-self:start}#ctForm .row:last-child{align-items:center}#ctForm .row:last-child .note{margin:0}
+@media(min-width:1240px){.ctg{grid-template-columns:minmax(0,1fr) 300px}}
+@media(max-width:1000px) and (min-width:761px){#nav a[data-s=contenido] .lg{display:none}#nav a[data-s=contenido] .ct{display:inline;font-size:12.5px}#v-contenido .wrap{padding-left:20px;padding-right:20px}.ctd{min-height:104px}}
+@media(max-width:1239px) and (min-width:761px){#ctLis{display:block;columns:2;column-gap:36px}#ctLis>*{break-inside:avoid;margin:0 0 30px}}
+@media(max-width:760px){
+ #v-contenido .wrap{gap:20px;row-gap:20px;padding-bottom:90px}
+ #ctFil,#ctTem{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}#ctFil button,#ctTem button{flex:none;min-height:40px}
+ .cth span{text-align:center;padding:0 0 4px;font-size:12.5px}.cth span::first-letter{color:var(--soft)}
+ .ctm{border:0;border-radius:0;row-gap:2px}.ctd{border:0;min-height:50px;padding:2px 0;align-items:center;gap:3px;border-radius:10px}.ctd.otro{background:none}.ctd.sel{background:var(--faS)}
+ .ctn{align-self:center;min-width:32px;height:32px;min-height:32px;font-size:16px;font-weight:450;padding:0;pointer-events:none}
+ .ctc{width:26px;height:6px;padding:0;border-radius:99px;background:var(--c)!important;box-shadow:none!important;pointer-events:none}.ctc>:is(b,small){display:none}.ctc.e-publicado{opacity:.4}
+ #ctDia:not([hidden]){display:grid}#ctDia .sh{flex-wrap:nowrap}
+ .ctr{min-height:58px}.ctr b{font-size:16px}.ctr small{font-size:14px}
+ #ctForm textarea{font-size:17px}#ctDlg{width:100%;max-height:calc(100dvh - 20px - env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -1286,6 +1324,7 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
  <a href="#marcas" data-s="marcas"><i data-dib="libros"></i><span>Marcas</span><b class="n" id="nMar"></b></a>
  <a href="#metas" data-s="metas"><i data-dib="avion"></i><span>Metas</span></a>
  <a href="#meses" data-s="meses" data-mas="meses"><i data-dib="mariposa"></i><span>Meses</span></a>
+ <a href="#contenido" data-s="contenido" data-mas="contenido" aria-label="Calendario de contenido"><i data-dib="camara"></i><span class="lg">Calendario de contenido</span><span class="ct">Contenido</span></a>
 </nav>
 
 <div id="cuaderno">
@@ -1573,6 +1612,26 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
   </div>
  </section>
 
+ <section class="view" id="v-contenido">
+  <div class="wrap">
+   <header class="ph"><span class="pi"></span><h1 class="tit"><span class="vh">Calendario de contenido</span><span class="pinta" data-pinta="CONTENIDO"></span></h1></header>
+   <div class="ctt">
+    <form id="ctNueva"><input name="titulo" maxlength="160" required placeholder="Anotá una idea para grabar" aria-label="Una idea para grabar" autocomplete="off" enterkeyhint="done"><button>Sumar</button>
+     <p class="note" id="ctPara" hidden><span id="ctParaT"></span><button type="button" class="x" id="ctParaX" aria-label="Sin día">✕</button></p></form>
+    <div class="seg" id="ctFil" role="group" aria-label="Ver"></div>
+    <div class="seg" id="ctTem" role="group" aria-label="Ver un tema" hidden></div>
+   </div>
+   <div class="ctg">
+    <div class="ctz">
+     <div class="agtool"><h2 id="ctMes" aria-live="polite"></h2><div class="agnav"><button type="button" data-ctm="-1" aria-label="El mes anterior">‹</button><button type="button" data-ctm="0">Hoy</button><button type="button" data-ctm="1" aria-label="El mes siguiente">›</button></div></div>
+     <div id="ctCal"></div>
+     <section class="sec" id="ctDia" hidden></section>
+    </div>
+    <div id="ctLis"></div>
+   </div>
+  </div>
+ </section>
+
  <section class="view" id="v-ajustes">
   <div class="wrap">
    <header class="ph"><span class="pi"></span><h1 class="tit"><span class="vh">Ajustes</span><span class="pinta" data-pinta="AJUSTES"></span></h1></header>
@@ -1605,12 +1664,12 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
 <input type="file" id="fotoIn" accept="image/*" hidden>
 
 <dialog id="masDlg" aria-label="Índice"><div class="sh"><h2>Índice</h2><button type="button" class="x" id="masX" aria-label="Cerrar">✕</button></div><nav>
- <a href="#hoy" data-s="hoy"><i data-dib="sol"></i>Hoy</a><a href="#agenda" data-s="agenda"><i data-dib="ojo"></i>Agenda</a><a href="#journal" data-s="journal"><i data-dib="lirio"></i>Mi journal</a><a href="#comida" data-s="comida" data-mas="comida"><i data-dib="palta"></i>Comida</a><a href="#plata" data-s="plata"><i data-dib="sobre"></i>Plata</a><a href="#marcas" data-s="marcas"><i data-dib="libros"></i>Marcas</a><a href="#metas" data-s="metas"><i data-dib="avion"></i>Metas</a><a href="#meses" data-s="meses" data-mas="meses"><i data-dib="mariposa"></i>Meses</a><a href="#ajustes" data-s="ajustes"><i data-dib="gato"></i>Ajustes</a></nav></dialog>
+ <a href="#hoy" data-s="hoy"><i data-dib="sol"></i>Hoy</a><a href="#agenda" data-s="agenda"><i data-dib="ojo"></i>Agenda</a><a href="#journal" data-s="journal"><i data-dib="lirio"></i>Mi journal</a><a href="#comida" data-s="comida" data-mas="comida"><i data-dib="palta"></i>Comida</a><a href="#plata" data-s="plata"><i data-dib="sobre"></i>Plata</a><a href="#marcas" data-s="marcas"><i data-dib="libros"></i>Marcas</a><a href="#metas" data-s="metas"><i data-dib="avion"></i>Metas</a><a href="#meses" data-s="meses" data-mas="meses"><i data-dib="mariposa"></i>Meses</a><a href="#contenido" data-s="contenido" data-mas="contenido"><i data-dib="camara"></i>Calendario de contenido</a><a href="#ajustes" data-s="ajustes"><i data-dib="gato"></i>Ajustes</a></nav></dialog>
 <dialog id="hojaDlg" aria-labelledby="hojaTit"><div class="sh"><h2 id="hojaTit"></h2><button type="button" class="x" data-hojax aria-label="Cerrar">✕</button></div><div id="hojaIn" data-hoja=""></div></dialog>
 <dialog id="qDlg" aria-labelledby="qT">
  <form class="qform" data-form="rapida">
   <div class="row"><h2 id="qT">Anotar rápido</h2><button type="button" class="x" data-act="qClose" aria-label="Cerrar">✕</button></div>
-  <div class="seg" id="qKind" role="group" aria-label="Qué querés anotar"><button type="button" data-k="tarea" aria-pressed="true">Tarea</button><button type="button" data-k="gasto" aria-pressed="false">Gasto</button><button type="button" data-k="ingreso" aria-pressed="false">Ingreso</button><button type="button" data-k="comida" aria-pressed="false">Comida</button></div>
+  <div class="seg" id="qKind" role="group" aria-label="Qué querés anotar"><button type="button" data-k="tarea" aria-pressed="true">Tarea</button><button type="button" data-k="gasto" aria-pressed="false">Gasto</button><button type="button" data-k="ingreso" aria-pressed="false">Ingreso</button><button type="button" data-k="comida" aria-pressed="false">Comida</button><button type="button" data-k="idea" data-mas="contenido" aria-pressed="false">Idea</button></div>
   <input name="texto" id="qTexto" required placeholder="Qué tenés que hacer" aria-label="Qué tenés que hacer" autocomplete="off" enterkeyhint="done">
   <div class="row" id="qGasto" style="display:none"><label>Monto ($)<input name="qMonto" type="number" inputmode="decimal" min="0" step="0.01"></label><label>Categoría<select name="qCat"></select></label></div>
   <div class="row" id="qComida" style="display:none;align-items:center"><label>Momento<select name="qMomento"><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Colación</option></select></label><label class="lbl"><input type="checkbox" class="chk" name="qCasera"> La hice en casa</label></div>
@@ -1671,6 +1730,22 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
   <button style="justify-self:start">Poner en la hoja</button>
  </form>
 </dialog>
+<dialog id="ctDlg" aria-label="Posteo">
+ <form class="qform" id="ctForm" autocomplete="off">
+  <div class="row cta"><textarea name="titulo" rows="1" maxlength="160" aria-label="Título" enterkeyhint="done"></textarea><button type="button" class="x" data-ctx autofocus aria-label="Cerrar">✕</button></div>
+  <div class="seg" id="ctEst" role="group" aria-label="Cómo va"><button type="button" data-cte="idea" aria-pressed="false">Por grabar</button><button type="button" data-cte="grabado" aria-pressed="false">Grabado</button><button type="button" data-cte="publicado" aria-pressed="false">Publicado</button></div>
+  <div class="row ctf"><label>Día que sale<input type="date" name="fecha"></label><label>Formato<select name="formato"></select></label></div>
+  <label>Gancho<textarea name="gancho" rows="1" maxlength="600" placeholder="La frase con la que arranca"></textarea></label>
+  <label>Qué grabar<textarea name="grabar" rows="2" maxlength="4000" placeholder="Los clips, qué se ve, qué decís"></textarea></label>
+  <label>Cuándo lo grabo<textarea name="cuando" rows="1" maxlength="300" placeholder="Ej: el sábado a la mañana, junto con otros dos"></textarea></label>
+  <div class="ctcap"><label>Caption<textarea name="caption" rows="2" maxlength="4000" placeholder="El texto que acompaña"></textarea></label><button type="button" class="ghost sm" id="ctCop" hidden>Copiar caption</button></div>
+  <label>Cómo se ve<textarea name="visual" rows="1" maxlength="2000" placeholder="Portada, colores, texto en pantalla"></textarea></label>
+  <label>Qué cambia en TikTok<textarea name="tiktok" rows="1" maxlength="2000" placeholder="Si va igual, dejalo vacío"></textarea></label>
+  <div class="row ctf"><label>Tema<input name="tema" list="ctTemas" maxlength="60" placeholder="Ej: detrás de escena"></label><label>Cómo aparecés<select name="cara"></select></label></div>
+  <datalist id="ctTemas"></datalist>
+  <div class="row"><button>Listo</button><button type="button" class="ghost" id="ctBorra">Borrar</button><span class="note">Se guarda solo.</span></div>
+ </form>
+</dialog>
 <dialog id="anDlg" aria-labelledby="anT"><div id="anBox"></div></dialog>
 <dialog id="avDlg" aria-labelledby="avT"><div class="avd"><p class="note" id="avCuando"></p><h2 id="avT"></h2><button type="button" id="avSi" data-av="si">Listo, no recordar más</button><p id="avNota"></p><button type="button" class="ghost" id="avOtra" data-av="otra" hidden>Volver a recordármelo</button><button type="button" class="ghost" id="avX" data-av="cerrar">Cerrar</button></div></dialog>
 <dialog id="cDlg" aria-labelledby="cTxt"><form method="dialog"><p id="cTxt"></p><div class="row"><button type="button" class="ghost" id="cNo">Cancelar</button><button type="button" id="cOk">Borrar</button></div></form></dialog>
@@ -1678,8 +1753,8 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="js/hojas-datos.js?v=26"></script>
-<script src="js/store.js?v=26"></script>
-<script src="js/app.js?v=26"></script>
+<script src="js/hojas-datos.js?v=27"></script>
+<script src="js/store.js?v=27"></script>
+<script src="js/app.js?v=27"></script>
 </body>
 </html>
