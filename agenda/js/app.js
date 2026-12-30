@@ -436,7 +436,9 @@ const mkWait=i=>i.espera&&!i.hecha?'<span class="mk-wait">espera al cliente</spa
 const mkFe=i=>i.hecha?mkWhen(i):`<button type="button" class="mk-fe" data-mped="${esc(i.id)}" data-foco="fecha" aria-label="${i.fecha?'Cambiar la fecha de':'Poner fecha a'}: ${esc(i.texto)}">${mkWhen(i)||'+ Fecha'}</button>`;
 // un pendiente con fecha, visto desde Agenda y Journal: es el mismo registro de la marca, no una copia
 const mkDe=i=>S.marcas.find(b=>b.id===i.marca);
-const mkDia=i=>`<li class="mp${i.hecha?' done':''}"><input type="checkbox" class="chk" data-mkt="${esc(i.id)}" ${i.hecha?'checked':''} aria-label="Hecho: ${esc(i.texto)}"><button type="button" class="grow tlink" data-mped="${esc(i.id)}" title="${esc(i.texto)}" aria-label="Cambiar: ${esc(i.texto)}, de ${esc(mkDe(i).nombre)}"><span>${esc(i.texto)}</span><small>${esc(mkDe(i).nombre)}</small>${i.espera&&!i.hecha?'<small class="esp">espera al cliente</small>':''}</button></li>`;
+const mkDia=(i,hoy)=>`<li class="mp${i.hecha?' done':''}"><input type="checkbox" class="chk" data-mkt="${esc(i.id)}" ${i.hecha?'checked':''} aria-label="Hecho: ${esc(i.texto)}"><button type="button" class="grow tlink" data-mped="${esc(i.id)}" title="${esc(i.texto)}" aria-label="Cambiar: ${esc(i.texto)}, de ${esc(mkDe(i).nombre)}"><span>${esc(i.texto)}</span><small>${esc(mkDe(i).nombre)}</small>${i.espera&&!i.hecha?'<small class="esp">espera al cliente</small>':''}${hoy&&i.fecha!==todayS()?`<small class="fe">${esc(fechaCorta(i.fecha))}</small>`:''}</button></li>`;
+// lo que toca hoy: lo de hoy y lo que quedó sin hacer de días anteriores, como las tareas
+const mkHoy=()=>S.marcasPend.filter(i=>!i.hecha&&i.fecha&&i.fecha<=todayS()&&mkDe(i)).sort(mkByF);
 let mpId=null;
 function mpSeg(){const v=$('#mpFecha').value;$$('#mpDia button').forEach(b=>b.setAttribute('aria-pressed',tDiaVal(b.dataset.d)===v))}
 function mpEdit(id,foco){const i=S.marcasPend.find(x=>x.id===id),b=i&&mkDe(i);if(!b)return;mpId=id;const f=$('#mpForm');
@@ -610,7 +612,7 @@ function mkLista(bs,ex){return `<div class="mlista">${bs.map(b=>{const o=mkOpen(
 function verMarca(id){mkPeek=null;mkPag=id;mkIr=true;if(location.hash!=='#marcas')location.hash='#marcas';else route()}
 function abreMarca(id){if(window.matchMedia&&matchMedia('(min-width:1001px)').matches){mkPeek=mkPeek===id?null:id;renderMarcas()}else verMarca(id)}
 function renderLado(){const t=todayS(),n=S.tareas.filter(x=>!x.hecha&&x.fecha&&x.fecha<=t).length,l=S.marcasPend.filter(i=>mkLate(i)&&S.marcas.some(b=>b.id===i.marca)).length;
- $('#nHoy').textContent=n||'';const m=$('#nMar');m.textContent=l||'';m.className='n'+(l?' hot':'');m.title=l?(l===1?'1 vencido':l+' vencidos'):'';
+ $('#nHoy').textContent=n+mkHoy().length||'';const m=$('#nMar');m.textContent=l||'';m.className='n'+(l?' hot':'');m.title=l?(l===1?'1 vencido':l+' vencidos'):'';
  const s=$('#subMar'),h=mkOrden().map(b=>`<button type="button" data-mkpag="${esc(b.id)}"><span class="punto ${esc(b.estado||'onb')}"></span>${esc(b.nombre)}</button>`).join('');if(s._h!==h){s.innerHTML=h;s._h=h}
  riel()}
 /* meses al costado: en Agenda y en Journal te llevan a ese mes; en lo demás abren la página del mes */
@@ -1350,7 +1352,8 @@ function renderHoy(){const d=new Date();
  const t=todayS();const pend=S.tareas.filter(x=>!x.hecha&&(x.fecha?x.fecha<=t:(!x.semana||x.semana===ymd(monday(new Date())))));
  const fz=x=>x.foco===t?0:1;pend.sort((a,b)=>fz(a)-fz(b));
  const ts=pend.concat(S.tareas.filter(x=>x.hecha&&x.hechaEl===t));
- $('#hoyTareas').innerHTML=ts.length?ts.map(x=>tareaLi(x,true)).join(''):'<li class="empty">Nada pendiente para hoy</li>';
+ const mp=mkHoy(),mh=S.marcasPend.filter(i=>i.hecha&&i.hechaEl===t&&i.fecha&&i.fecha<=t&&mkDe(i)),hl=pend.map(x=>tareaLi(x,true)).concat(mp.map(i=>mkDia(i,true)),ts.slice(pend.length).map(x=>tareaLi(x,true)),mh.map(i=>mkDia(i,true)));
+ $('#hoyTareas').innerHTML=hl.join('')||'<li class="empty">Nada pendiente para hoy</li>';
  const nf=focoHoy().length;$('#hoyFocoTip').textContent=pend.length?(nf?'Tu foco de hoy: '+nf+' de '+MAXFOCO+'. Tocá una tarea para cambiarla o moverla de día.':'Marcá con ☆ hasta tres tareas que sí o sí querés hacer hoy. Tocá una tarea para cambiarla o moverla de día.'):'';
  renderHoyFoco();{const b=$('#sMes'),h=`<div class="sh"><h2>${cap1(MESES[d.getMonth()])}</h2></div>${mesito(d.getFullYear(),d.getMonth())}`;if(b._h!==h){b.innerHTML=h;b._h=h}}
  const ev=S.eventos.filter(e=>e.fecha>=t).sort((a,b)=>(a.fecha+(a.desde||'')).localeCompare(b.fecha+(b.desde||''))).slice(0,4);
