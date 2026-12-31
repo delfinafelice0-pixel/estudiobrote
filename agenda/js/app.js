@@ -1432,7 +1432,7 @@ function route(){let h=location.hash.slice(1);if(h==='tareas'||h==='eventos')h='
  VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
  $$('#nav a,#tabs a,#masDlg a,#arriba .ajus').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const m=$('#masBtn');if(['hoy','agenda','journal','plata','marcas'].includes(v))m.removeAttribute('aria-current');else m.setAttribute('aria-current','page');
- dlgClose($('#masDlg'));if(v!=='journal'){jrCierra();jrYa()}renderMarcas();renderContenido();renderJournal();document.documentElement.dataset.vista=v;{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).backgroundColor}riel();hojas();if(v==='journal'){if(jrAno)yrEntra();else if(jrMes===todayS().slice(0,7))jrEntra();else window.scrollTo(0,0)}else window.scrollTo(0,0)}
+ dlgClose($('#masDlg'));if(v!=='journal'){jrCierra();jrYa()}renderMarcas();renderContenido();renderJournal();document.documentElement.dataset.vista=v;if(v==='comida')renderPlan();{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).backgroundColor}riel();hojas();if(v==='journal'){if(jrAno)yrEntra();else if(jrMes===todayS().slice(0,7))jrEntra();else window.scrollTo(0,0)}else window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 
 /* ---------- vistas ---------- */
@@ -1703,9 +1703,15 @@ function renderAgenda(){wM=monday(new Date());const mon=ymd(wM),t=todayS();
  $('#aRecien').innerHTML=r?calBtn(r,'','Pasar “'+esc(r.titulo)+'” a Calendar','Abierto en Calendar'):''}
 
 /* ---------- comida: casera, cómo me sentí, repetir, plan de la semana y lista de compras ----------
-   El plan y la lista de cada semana se guardan en semanas, con la clave 'comida-' y el lunes (ej. comida-2026-12-14). */
+   El plan y la lista de cada semana se guardan en semanas, con la clave 'comida-' y el lunes (ej. comida-2026-12-14):
+   plan   {fecha:{Almuerzo,Cena}}, lo elegido o escrito. Un almuerzo vacío es lo que se cocinó la noche anterior.
+   compras [{t,h}], lo que se suma a mano.
+   ops    {fecha:[{n,p,t,a,i}]}, propuestas para la cena: nombre, página del recetario, una aclaración, cómo se llama al otro día ('' si no sobra) y qué lleva.
+   base   lo que se compra igual, se elija lo que se elija. fijos {Desayuno,Merienda}. nota, abajo de la lista.
+   hay    {clave:cantidad}, lo que ya está comprado de lo que sale de las propuestas.
+   Cada cosa que lleva: [nombre, cantidad, unidad, dónde se compra, 1 si es aproximado]. */
 const SENTIR=['Con energía','Bien','Con pesadez','Con hambre todavía'];
-const PLAN_M=['Almuerzo','Cena'];
+const PLAN_M=['Almuerzo','Cena'],PLAN_F=['Desayuno','Merienda'],CO_G=['Verdulería','Carnicería','Pescadería','Heladera','Almacén'];
 let cSentir='';
 const planKey=d=>'comida-'+ymd(monday(d));
 const planDe=d=>S.semanas[planKey(d)]||{};
@@ -1719,29 +1725,70 @@ function renderComidaExtra(f){const d=parse(f);
  $$('#cSentir button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===cSentir));
  const fr=frecuentes();$('#cRepBox').style.display=fr.length?'grid':'none';
  $('#cRep').innerHTML=fr.map((x,i)=>`<button type="button" data-act="cRep" data-i="${i}" aria-pressed="false">${esc(corto(x.que,28))}</button>`).join('');
- // plan
- const p=planDe(d),plan=p.plan||{},ds=semDias(d),hoy=todayS();
- const lun=parse(ds[0]),dom=parse(ds[6]);$('#cPlanT').textContent='Plan de la semana del '+lun.getDate()+(lun.getMonth()!==dom.getMonth()?' de '+MESES[lun.getMonth()]:'')+' al '+dom.getDate()+' de '+MESES[dom.getMonth()];
- const tb=$('#cPlan');if(tb.dataset.k!==planKey(d)){tb.dataset.k=planKey(d);
-  tb.innerHTML=ds.map(x=>{const dd=parse(x);return `<div class="cplan-d${x===hoy?' hoy':''}"><b>${DIAS[dd.getDay()].slice(0,3)} ${dd.getDate()}</b>${PLAN_M.map(m=>`<input data-plan="${x}|${m}" placeholder="${m}" maxlength="80" aria-label="${m} del ${DIAS[dd.getDay()]} ${dd.getDate()}">`).join('')}</div>`}).join('')}
- tb.querySelectorAll('input[data-plan]').forEach(i=>{if(document.activeElement===i)return;const [x,m]=i.dataset.plan.split('|');const v=(plan[x]||{})[m]||'';if(i.value!==v)i.value=v});
- // compras
- const cm=p.compras||[];$('#cCompras').innerHTML=cm.length?cm.map((x,i)=>`<li><input type="checkbox" class="chk" data-act="cCompra" data-i="${i}" ${x.h?'checked':''} aria-label="Ya lo compré: ${esc(x.t)}"><span class="grow" style="${x.h?'text-decoration:line-through;opacity:.55':''}">${esc(x.t)}</span><button type="button" class="x" data-act="cCompraDel" data-i="${i}" aria-label="Sacar ${esc(x.t)}">✕</button></li>`).join(''):'<li class="empty">La lista está vacía</li>';
+ renderPlan()}
+/* semana que se mira: la que se eligió con las flechas, o la del día del registro. Si esa no tiene nada y la que viene sí, se abre la que viene */
+let cSem='',cAlm='';
+const planCon=d=>{const p=planDe(d);return !!(p.ops||(p.compras||[]).length||Object.values(p.plan||{}).some(x=>x&&(x.Almuerzo||x.Cena)))};
+const masDias=(s,n)=>{const x=parse(s);x.setDate(x.getDate()+n);return ymd(x)};
+function planD(){if(cSem)return parse(cSem);const f=$('#cFecha').value||todayS(),q=masDias(f,7);return f===todayS()&&!planCon(parse(f))&&planCon(parse(q))?parse(q):parse(f)}
+const opsDe=x=>(planDe(parse(x)).ops||{})[x]||[],cenaDe=x=>(((planDe(parse(x)).plan||{})[x]||{}).Cena||'').trim();
+/* lo que se almuerza si no se escribió otra cosa: lo de la noche anterior */
+function sobra(x){const y=masDias(x,-1),c=cenaDe(y),l=opsDe(y),o=l.find(q=>q.n===c);if(o)return{t:o.a===undefined?o.n:o.a,si:true};if(c)return{t:c,si:true};
+ return{t:l.length?'Lo que cocinen el '+DIAS[parse(y).getDay()]:'',si:false}}
+/* lo que hay que comprar según lo elegido. En una noche sin elegir cuenta la primera propuesta */
+const cClave=i=>i[0]+'|'+(i[2]||'');
+function aComprar(d){const p=planDe(d),m=new Map(),pon=l=>(l||[]).forEach(i=>{const k=cClave(i),v=m.get(k)||{k,n:i[0],c:0,u:i[2]||'',g:i[3]||'Otras cosas',ap:false};v.c+=+i[1]||0;if(i[4])v.ap=true;m.set(k,v)});
+ pon(p.base);semDias(d).forEach(x=>{const l=(p.ops||{})[x]||[],c=cenaDe(x),o=c?l.find(q=>q.n===c):l[0];if(o)pon(o.i)});return[...m.values()]}
+const cNum=n=>{const e=Math.floor(n+.001),f=Math.round((n-e)*4);if(f===4)return String(e+1);const q=['','¼','½','¾'][f];return q?(e?e+' ':'')+q:String(e)};
+const cCant=(c,u)=>!c?'':u==='g'||u==='ml'?(c>=1000?String(Math.round(c/100)/10).replace('.',',')+(u==='g'?' kg':' litros'):Math.round(c)+' '+u):cNum(c)+(u?' '+u:'');
+const cAlto=e=>{e.style.height='auto';if(e.scrollHeight)e.style.height=e.scrollHeight+2+'px'};
+function renderPlan(){const d=planD(),p=planDe(d),plan=p.plan||{},ops=p.ops||{},ds=semDias(d),hoy=todayS(),con=Object.keys(ops).length>0;
+ const lun=parse(ds[0]),dom=parse(ds[6]);$('#cPlanT').textContent='Semana del '+lun.getDate()+(lun.getMonth()!==dom.getMonth()?' de '+MESES[lun.getMonth()]:'')+' al '+dom.getDate()+' de '+MESES[dom.getMonth()];
+ const tb=$('#cPlan'),k=planKey(d)+(con?JSON.stringify(ops):'')+hoy;
+ if(tb._k!==k){tb._k=k;cAlm='';tb.classList.toggle('con',con);
+  tb.innerHTML=(con?PLAN_F.map(m=>`<label class="cplan-f"><span>${m}</span><textarea rows="1" data-fijo="${m}" maxlength="200" placeholder="Todos los días"></textarea></label>`).join(''):'')+ds.map(x=>{const dd=parse(x),n=DIAS[dd.getDay()],b=`<b>${con?n:n.slice(0,3)} ${dd.getDate()}</b>`,ar=m=>`aria-label="${m} del ${n} ${dd.getDate()}"`;
+   if(!con)return `<div class="cplan-d${x===hoy?' hoy':''}">${b}${PLAN_M.map(m=>`<input data-plan="${x}|${m}" placeholder="${m}" maxlength="80" ${ar(m)}>`).join('')}</div>`;
+   const l=ops[x]||[];
+   return `<div class="cplan-o${x===hoy?' hoy':''}">${b}<div class="co-f"><span>Almuerzo</span><div><button type="button" class="co-s" data-calm="${x}"></button><textarea rows="1" data-plan="${x}|Almuerzo" placeholder="Qué almuerzan" maxlength="80" ${ar('Almuerzo')}></textarea></div></div>
+<div class="co-f"><span>Cena</span><div role="group" ${ar('Propuestas para la cena')}>${l.map((o,i)=>`<button type="button" class="co-b" data-cop="${x}|${i}" aria-pressed="false"><i aria-hidden="true"></i><span>${esc(o.n)}${o.p||o.t?`<small>${esc([o.p?'Recetario, pág. '+o.p:'',o.t].filter(Boolean).join('. '))}</small>`:''}</span></button>`).join('')}<textarea rows="1" data-plan="${x}|Cena" placeholder="${l.length?'Otra cosa':'Qué cenan'}" maxlength="80" ${ar('Otra cosa para la cena')}></textarea></div></div></div>`}).join('')}
+ // se actualiza en el lugar, sin tocar el renglón que se está escribiendo
+ const pone=(e,v)=>{if(document.activeElement!==e&&e.value!==v)e.value=v;if(e.tagName==='TEXTAREA')cAlto(e)};
+ tb.querySelectorAll('[data-cop]').forEach(b=>{const [x,i]=b.dataset.cop.split('|'),o=(ops[x]||[])[+i];b.setAttribute('aria-pressed',!!o&&cenaDe(x)===o.n)});
+ tb.querySelectorAll('[data-calm]').forEach(b=>{const x=b.dataset.calm,v=(plan[x]||{}).Almuerzo||'',q=sobra(x),e=b.nextElementSibling,esc1=!!v||cAlm===x||document.activeElement===e||!q.t;b.hidden=esc1;e.hidden=!esc1;
+  const h=q.si?`${esc(q.t)}<small>Lo de la noche anterior</small>`:`<em>${esc(q.t)}</em>`;if(b._h!==h){b.innerHTML=h;b._h=h}b.setAttribute('aria-label','Almuerzo del '+diaLargo(x)+': '+q.t+'. Tocá para cambiarlo')});
+ tb.querySelectorAll('[data-plan]').forEach(e=>{const [x,m]=e.dataset.plan.split('|'),v=(plan[x]||{})[m]||'';if(e.tagName==='INPUT'){if(m==='Almuerzo')e.placeholder=sobra(x).t||m;pone(e,v)}else pone(e,m==='Cena'&&(ops[x]||[]).some(o=>o.n===v.trim())?'':v)});
+ tb.querySelectorAll('[data-fijo]').forEach(e=>pone(e,(p.fijos||{})[e.dataset.fijo]||''));
+ $('#cPlanN').textContent=con?'Tocá la que van a cocinar: el almuerzo del otro día y las compras se acomodan solos.':'Se guarda solo mientras escribís.';
+ // compras: arriba lo que sale de las propuestas, por lugar; abajo lo sumado a mano
+ const ac=aComprar(d),hay=p.hay||{},gs=[...new Set([...CO_G,...ac.map(x=>x.g)])].filter(g=>ac.some(x=>x.g===g)),cm=p.compras||[];
+ const h=gs.map(g=>`<li class="co-g"><h3>${esc(g)}</h3></li>`+ac.filter(x=>x.g===g).map(x=>{const t=+hay[x.k]||0,si=x.k in hay&&t>=x.c-.001,q=cCant(x.c,x.u);return `<li><label class="co-c${si?' si':''}"><input type="checkbox" class="chk" data-chay="${esc(x.k)}" ${si?'checked':''}><span>${esc(x.n)}</span>${q?`<small>${x.ap?'aprox. ':''}${esc(q)}${t&&!si?' (ya tenés '+esc(cCant(t,x.u))+')':''}</small>`:''}</label></li>`}).join('')).join('')
+  +(ac.length&&cm.length?'<li class="co-g"><h3>Lo que sumaste</h3></li>':'')+(cm.length?cm.map((x,i)=>`<li><input type="checkbox" class="chk" data-act="cCompra" data-i="${i}" ${x.h?'checked':''} aria-label="Ya lo compré: ${esc(x.t)}"><span class="grow" style="${x.h?'text-decoration:line-through;opacity:.55':''}">${esc(x.t)}</span><button type="button" class="x" data-act="cCompraDel" data-i="${i}" aria-label="Sacar ${esc(x.t)}">✕</button></li>`).join(''):ac.length?'':'<li class="empty">La lista está vacía</li>');
+ const cl=$('#cCompras');if(cl._h!==h){const f=document.activeElement,fk=f&&cl.contains(f)&&f.dataset.chay;cl.innerHTML=h;cl._h=h;if(fk){const e=[...cl.querySelectorAll('[data-chay]')].find(e=>e.dataset.chay===fk);if(e)e.focus()}}
+ $('#cComprasN').textContent=p.nota||'';$('#cComprasN').hidden=!p.nota;
  $('#cComprasLimpiar').style.display=cm.some(x=>x.h)?'':'none'}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-cop],[data-calm],[data-csem],[data-ccomp]');if(!b)return;const d=planD();
+ if('ccomp' in b.dataset){$('#cComprasT').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+ if(b.dataset.csem){const l=parse(semDias(d)[0]);l.setDate(l.getDate()+7*b.dataset.csem);cSem=ymd(l);renderPlan();return}
+ if(b.dataset.calm){cAlm=b.dataset.calm;renderPlan();b.nextElementSibling.focus();return}
+ const [x,i]=b.dataset.cop.split('|'),o=opsDe(x)[+i];if(!o)return;const plan={...(planDe(d).plan||{})};plan[x]={...(plan[x]||{}),Cena:cenaDe(x)===o.n?'':o.n};setPlan(d,{plan});renderPlan()});
+document.addEventListener('change',ev=>{const k=ev.target.dataset&&ev.target.dataset.chay;if(k===undefined)return;const d=planD(),hay={...(planDe(d).hay||{})},v=aComprar(d).find(x=>x.k===k);if(ev.target.checked&&v)hay[k]=v.c;else delete hay[k];setPlan(d,{hay});renderPlan()});
+document.addEventListener('focusout',ev=>{if(!ev.target.closest||!ev.target.closest('#cPlan'))return;if(ev.target.dataset.plan)cAlm='';setTimeout(renderPlan,0)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='TEXTAREA'&&ev.target.closest('#cPlan')){ev.preventDefault();ev.target.blur()}});
 document.addEventListener('click',ev=>{const b=ev.target.closest('#cSentir button,[data-act=cRep],[data-act=cCompra],[data-act=cCompraDel],#cComprasLimpiar');if(!b)return;
  const f=$('#cFecha').value||todayS(),d=parse(f),fm=document.querySelector('[data-form=comida]');
  if(b.closest('#cSentir')){cSentir=cSentir===b.dataset.s?'':b.dataset.s;renderComidaExtra(f);return}
  const a=b.dataset.act;
  if(a==='cRep'){const x=frecuentes()[+b.dataset.i];if(!x)return;fm.elements.que.value=x.que;fm.elements.casera.checked=x.casera*2>=x.n;fm.elements.que.focus();return}
- const cm=[...(planDe(d).compras||[])];
- if(a==='cCompra'){const i=+b.dataset.i;if(!cm[i])return;cm[i]={...cm[i],h:b.checked};setPlan(d,{compras:cm});renderComidaExtra(f)}
- else if(a==='cCompraDel'){cm.splice(+b.dataset.i,1);setPlan(d,{compras:cm});renderComidaExtra(f)}
- else if(b.id==='cComprasLimpiar'){setPlan(d,{compras:cm.filter(x=>!x.h)});renderComidaExtra(f)}});
-document.addEventListener('input',ev=>{const i=ev.target;if(!i.matches||!i.matches('input[data-plan]'))return;const f=$('#cFecha').value||todayS(),d=parse(f);
- const [x,m]=i.dataset.plan.split('|');const plan={...(planDe(d).plan||{})};plan[x]={...(plan[x]||{}),[m]:i.value};setPlan(d,{plan})});
+ const w=planD(),cm=[...(planDe(w).compras||[])];
+ if(a==='cCompra'){const i=+b.dataset.i;if(!cm[i])return;cm[i]={...cm[i],h:b.checked};setPlan(w,{compras:cm});renderPlan()}
+ else if(a==='cCompraDel'){cm.splice(+b.dataset.i,1);setPlan(w,{compras:cm});renderPlan()}
+ else if(b.id==='cComprasLimpiar'){setPlan(w,{compras:cm.filter(x=>!x.h)});renderPlan()}});
+document.addEventListener('input',ev=>{const i=ev.target;if(!i.matches||!i.matches('[data-plan],[data-fijo]'))return;const d=planD();if(i.tagName==='TEXTAREA'){if(/\n/.test(i.value))i.value=i.value.replace(/\s*\n\s*/g,' ');cAlto(i)}
+ if(i.dataset.fijo){setPlan(d,{fijos:{...(planDe(d).fijos||{}),[i.dataset.fijo]:i.value}});return}
+ const [x,m]=i.dataset.plan.split('|');const plan={...(planDe(d).plan||{})};plan[x]={...(plan[x]||{}),[m]:i.value};setPlan(d,{plan});if(i.tagName==='TEXTAREA')renderPlan()});
 document.addEventListener('submit',ev=>{const fm=ev.target;if(fm.dataset.form!=='compra')return;ev.preventDefault();ev.stopImmediatePropagation();
- const f=$('#cFecha').value||todayS(),d=parse(f);const items=String(fm.elements.t.value||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(x=>({t:x.slice(0,80),h:false}));
- if(!items.length)return;setPlan(d,{compras:[...(planDe(d).compras||[]),...items]});fm.elements.t.value='';renderComidaExtra(f)},true);
+ const d=planD();const items=String(fm.elements.t.value||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(x=>({t:x.slice(0,80),h:false}));
+ if(!items.length)return;setPlan(d,{compras:[...(planDe(d).compras||[]),...items]});fm.elements.t.value='';renderPlan()},true);
 function renderComida(){const f=$('#cFecha').value||todayS();const d=parse(f);
  $('#cTitle').textContent=cap1(DIAS[d.getDay()])+' '+d.getDate()+' de '+MESES[d.getMonth()];
  const mon=monday(d);let h='';for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);const s=ymd(x);const n=S.comida.filter(c=>c.fecha===s).length;
@@ -2258,7 +2305,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-fondo-k]
 
 /* ---------- qué se ve ----------
    La agenda arranca con pocas cosas. Lo demás no se borró: cada bloque con data-mas="x" aparece cuando S.perfil.ver.x está prendido (clase ver-x). */
-const VER=[['comida','Comida','La sección con el registro, el plan de la semana y las compras'],['meses','Meses','La sección con el balance, la foto y el boceto de cada mes'],['foco','Mi palabra y mis objetivos en foco','Arriba de todo en Hoy, con las estrellas de cada tarea'],['plata','Este mes en plata','En Hoy: ingresos, gastos y saldo'],['resumen','Resumen del día','En Hoy: comidas, topes y cómo van tus metas'],['marcas','Más en Marcas','Contadores, un botón por marca y la vista de tabla'],['vision','Vision board','En Metas, con tus fotos y frases'],['dibujos','Títulos pintados y dibujos','Los que decoran cada sección'],['contenido','Calendario de contenido','La última sección, para planear lo que grabás y publicás. Lo que tiene día también se ve en Agenda, Journal y Hoy',1]];
+const VER=[['comida','Comida','La sección con el plan de la semana, las compras y el registro'],['meses','Meses','La sección con el balance, la foto y el boceto de cada mes'],['foco','Mi palabra y mis objetivos en foco','Arriba de todo en Hoy, con las estrellas de cada tarea'],['plata','Este mes en plata','En Hoy: ingresos, gastos y saldo'],['resumen','Resumen del día','En Hoy: comidas, topes y cómo van tus metas'],['marcas','Más en Marcas','Contadores, un botón por marca y la vista de tabla'],['vision','Vision board','En Metas, con tus fotos y frases'],['dibujos','Títulos pintados y dibujos','Los que decoran cada sección'],['contenido','Calendario de contenido','La última sección, para planear lo que grabás y publicás. Lo que tiene día también se ve en Agenda, Journal y Hoy',1]];
 // los que terminan en 1 vienen prendidos: se guarda false al apagarlos, y la clase ver-x<nombre> los esconde
 const verSi=k=>{const H=document.documentElement.classList;return VER.some(x=>x[0]===k&&x[3])?!H.contains('ver-x'+k):H.contains('ver-'+k)};
 function renderVer(){const v=S.perfil.ver||{},R=document.documentElement.classList;if(mode==='local'||datosListos){const l=VER.map(([k,,,si])=>[si?'x'+k:k,si?v[k]===false:!!v[k]]);l.forEach(([k,on])=>R.toggle('ver-'+k,on));guarda('agenda-ver',l.filter(x=>x[1]).map(x=>x[0]).join(' '))}
@@ -2430,7 +2477,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
  else if(a==='vbDel'){vbDel(b.dataset.id)}
  else if(a==='pPrev'){pM.setMonth(pM.getMonth()-1);renderPlata()}
  else if(a==='pNext'){pM.setMonth(pM.getMonth()+1);renderPlata()}
- else if(a==='cDay'){$('#cFecha').value=b.dataset.d;renderComida()}
+ else if(a==='cDay'){$('#cFecha').value=b.dataset.d;cSem='';renderComida()}
  else if(a==='mSel'){if(skDirty)skSave(true);mSel=b.dataset.k;renderMeses()}
  else if(a==='anOpen'){anOpen()}
  else if(a==='qOpen'){qOpen();if(vista==='contenido')qKind('idea')}
@@ -2458,7 +2505,7 @@ $('#aTexto').addEventListener('focus',()=>$('#aForm').classList.add('open'));
 document.querySelector('[data-form=plata]').elements.compartir.addEventListener('change',()=>renderPlata());
 $('#pTipo').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){pTipo=b.dataset.t;renderPlata()}});
 document.querySelector('[data-form=plata]').elements.billetera.addEventListener('change',()=>renderPlata());
-$('#cFecha').addEventListener('change',renderComida);
+$('#cFecha').addEventListener('change',()=>{cSem='';renderComida()});
 $$('[data-bal]').forEach(el=>el.addEventListener('input',()=>{const st={...(S.meses[mSel]||{})};st[el.dataset.bal]=el.value;$('#mSaved').textContent='Guardando…';setMes(mSel,st)}));
 $('#mHecho').addEventListener('change',e=>{const st={...(S.meses[mSel]||{})};st.hecho=e.target.checked;setMes(mSel,st);if(e.target.checked)toast('¡Bien ahí!')});
 
