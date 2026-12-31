@@ -1250,6 +1250,24 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
 @media(min-width:761px){html[data-vista=journal]:not(.jgrande) #jrArr{display:flex;margin-right:auto}#jrArr [data-jrano]{box-shadow:inset 0 0 0 1px var(--line2);padding:4px 12px;font-weight:600}#v-journal .ph .agnav{display:none}}
 @media(max-width:760px){#v-journal .ph [data-jrano]{display:none}
  .jmeses .jano,.jmeses .jano[aria-pressed=true]{display:inline-flex;align-items:center;justify-content:center;position:sticky;left:0;z-index:1;flex:none;min-width:74px;background:var(--faS)!important;color:var(--faI)!important;font-weight:650;box-shadow:0 0 0 4px var(--bg)!important}}
+/* ---------- comida: propuestas de la semana y compras ---------- */
+#cNav{justify-content:space-between}#cNav h2{flex:1 1 auto;min-width:0;font-size:19px;text-transform:none;text-align:left}#cNav button{min-width:44px;min-height:44px}#cPlanN{margin:0 0 6px}#cTitle{margin:0;font-size:16px;font-weight:600}
+.cplan-f,.co-f{display:grid;grid-template-columns:82px minmax(0,1fr);gap:0 10px;align-items:start}.cplan-f{color:var(--ink);font-weight:400}
+:is(.cplan-f,.co-f)>span{color:var(--soft);font-size:13.5px;line-height:1.4;padding-top:11px}
+.cplan.con textarea{width:100%;min-height:42px;padding:9px 10px;border-color:transparent;background:transparent;resize:none;overflow:hidden;font-size:15.5px;line-height:1.4}.cplan.con textarea:focus{background:var(--field)}.cplan.con [hidden]{display:none}
+.cplan-o{display:grid;gap:4px;padding:16px 0;border-top:var(--raya)}.cplan-f+.cplan-o{margin-top:10px}
+.cplan-o>b{font-weight:650;font-size:16px}.cplan-o>b::first-letter{text-transform:uppercase}.cplan-o.hoy>b{color:var(--secI)}
+.co-f>div{display:grid;gap:6px;min-width:0}
+.cplan .co-s,.cplan .co-b{display:block;width:100%;min-height:42px;padding:9px 10px;background:transparent;color:var(--ink);text-align:left;white-space:normal;font-size:15.5px;line-height:1.4;font-weight:400;border-radius:8px;box-shadow:none;overflow-wrap:anywhere}
+.cplan :is(.co-s,.co-b) small{display:block;color:var(--soft);font-size:13px;font-weight:400;line-height:1.4;margin-top:1px}.co-s em{font-style:normal;color:var(--soft)}
+.cplan .co-b{display:flex;justify-content:flex-start;gap:10px;align-items:flex-start;box-shadow:inset 0 0 0 1px var(--line2)}.co-b>span{min-width:0}
+.co-b>i{flex:none;width:17px;height:17px;margin-top:2.5px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--soft)}
+.cplan :is(.co-s,.co-b):hover{background:var(--hover);filter:none}
+.cplan .co-b[aria-pressed=true]{background:var(--secS);color:var(--secI);font-weight:600;box-shadow:none}.co-b[aria-pressed=true] small{color:inherit!important}.co-b[aria-pressed=true]>i{box-shadow:inset 0 0 0 5px var(--secI)}
+#cCompras .co-g{border-bottom:0;padding:16px 2px 2px;min-height:0;background:none}#cCompras .co-g:first-child{padding-top:4px}#cCompras h3{margin:0;font-size:13.5px;font-weight:650;color:var(--secI)}
+.co-c{flex:1 1 auto;display:flex;flex-direction:row;align-items:center;gap:10px;min-height:40px;color:var(--ink);font-size:15.5px;font-weight:400;cursor:pointer}.co-c>span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}.co-c>small{flex:0 1 auto;max-width:52%;color:var(--soft);font-size:14px;text-align:right}
+#cComprasT{scroll-margin-top:84px}[data-ccomp]{justify-self:start;margin-bottom:8px}@media(min-width:1001px){[data-ccomp]{display:none}}
+.co-c.si>span,.co-c.si>small{text-decoration:line-through;opacity:.55}#cComprasN{margin:12px 0}
 /* ---------- calendario de contenido ---------- */
 .ver-xcontenido [data-mas=contenido]{display:none!important}
 #nav .ct{display:none}#nav a[data-s=contenido] span{line-height:1.2}
@@ -1471,10 +1489,18 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
 
  <section class="view" id="v-comida">
   <div class="wrap">
-   <header class="ph"><span class="pi"></span><h1 class="tit"><span class="vh">Comida</span><span class="pinta" data-pinta="COMIDA"></span></h1><p class="note">Un registro sin juicio: qué comiste, a qué hora y cómo te sentiste.</p></header>
+   <header class="ph"><span class="pi"></span><h1 class="tit"><span class="vh">Comida</span><span class="pinta" data-pinta="COMIDA"></span></h1><p class="note">El plan de la semana, las compras y un registro sin juicio de lo que comés.</p></header>
+   <div class="dos">
+    <section class="sec"><div class="mesnav" id="cNav"><button type="button" data-csem="-1" aria-label="Semana anterior">‹</button><h2 id="cPlanT" aria-live="polite">Plan de la semana</h2><button type="button" data-csem="1" aria-label="Semana siguiente">›</button></div><p class="note" id="cPlanN"></p><button type="button" class="ghost sm" data-ccomp>Ir a las compras</button><div class="cplan" id="cPlan"></div></section>
+    <section class="sec"><div class="sh"><h2 id="cComprasT">Lista de compras</h2><button type="button" class="ghost sm" id="cComprasLimpiar" style="display:none">Sacar lo que ya compré</button></div>
+     <ul class="list" id="cCompras"></ul>
+     <p class="note" id="cComprasN" hidden></p>
+     <form class="nueva" data-form="compra"><input name="t" placeholder="+ Sumá algo: tomates, arroz, yogur" aria-label="Qué hay que comprar" maxlength="400" autocomplete="off"><button class="sm">Sumar</button></form></section>
+   </div>
    <section class="sec">
+    <div class="sh"><h2>Lo que comí</h2></div>
     <div class="cal" id="cWeek"></div>
-    <div class="sh" style="margin-top:8px"><h2 id="cTitle"></h2><span id="cCaseras"></span></div>
+    <div class="sh" style="margin-top:8px"><h3 id="cTitle"></h3><span id="cCaseras"></span></div>
     <ul class="tb" id="listComida"></ul>
     <details class="agmas" id="cNueva"><summary>Anotar una comida</summary>
      <form data-form="comida" style="max-width:560px">
@@ -1489,12 +1515,6 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
       <button style="justify-self:start">Anotar</button>
      </form></details>
    </section>
-   <div class="dos">
-    <section class="sec"><div class="sh"><h2 id="cPlanT">Plan de la semana</h2></div><div class="cplan" id="cPlan"></div><p class="note">Se guarda solo mientras escribís.</p></section>
-    <section class="sec"><div class="sh"><h2>Lista de compras</h2><button type="button" class="ghost sm" id="cComprasLimpiar" style="display:none">Sacar lo que ya compré</button></div>
-     <ul class="list" id="cCompras"></ul>
-     <form class="nueva" data-form="compra"><input name="t" placeholder="+ Sumá algo: tomates, arroz, yogur" aria-label="Qué hay que comprar" maxlength="400" autocomplete="off"><button class="sm">Sumar</button></form></section>
-   </div>
   </div>
  </section>
 
@@ -1755,8 +1775,8 @@ html.yrll .jherr{position:fixed;top:auto!important;left:0;right:0;bottom:0;z-ind
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="js/hojas-datos.js?v=29"></script>
-<script src="js/store.js?v=29"></script>
-<script src="js/app.js?v=29"></script>
+<script src="js/hojas-datos.js?v=30"></script>
+<script src="js/store.js?v=30"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>
